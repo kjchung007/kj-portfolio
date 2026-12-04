@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#fff0ce"><meta name="description" content="Explore Kai Jian’s little Sandakan town. A playful portfolio of web and mobile projects, guided by a tiny penguin.">
+  <title>Kai Jian · A little town of things I make</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232b3032'/%3E%3Crect x='7' y='7' width='18' height='13' rx='6' fill='%23fff1d0'/%3E%3Cpath d='M12 12h2v2h-2m5-2h2v2h-2' stroke='%232b3032' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#project-list">Skip to projects</a>
+  <header class="topbar">
+    <button class="brand" id="home" aria-label="Return to old town"><span class="brand-mark">KJ</span><span>LITTLE TOWN<span class="brand-sub">A portfolio by Kai Jian</span></span></button>
+    <nav aria-label="Main navigation">
+      <button data-panel="map"><span class="nav-symbol">⌘</span><span>Explore</span></button>
+      <button data-panel="about"><span class="nav-symbol">☺</span><span>About</span></button>
+      <a href="assets/Chung-Kai-Jian-Resume.pdf" target="_blank" rel="noopener"><span class="nav-symbol">▤</span><span>Résumé</span></a>
+      <button data-panel="contact"><span class="nav-symbol">✉</span><span>Contact</span></button>
+    </nav>
+  </header>
+  <main id="world" aria-label="Interactive Sandakan town">
+    <canvas id="town" tabindex="0" aria-label="Walk through Kai Jian’s town using left and right arrow keys or A and D. Press Up or Enter near a shop to explore its project. Press Down to leave a shop. Use Explore for a project list."></canvas>
+    <div id="loading" role="status"><div class="loading-penguin">••</div><p>Opening the little town…</p></div>
+    <section class="welcome pixel-panel" id="welcome"><span class="eyebrow">FROM SCHOOL DAYS TO THINGS I MAKE</span><h1>A little walk.<br>Through my story.</h1><p>Hi, I’m Kai Jian. My story starts in Sandakan.</p><button id="begin" class="text-button">Start my story <span>→</span></button></section>
+    <div class="location pixel-panel" aria-live="polite"><span class="location-dot"></span><span id="district">Old town</span></div>
+    <div class="hint" id="hint">← → to walk <span>·</span> click a shop to visit</div>
+    <div class="controls"><button id="left" aria-label="Walk left">←</button><button id="right" aria-label="Walk right">→</button></div>
+    <button id="enter" class="enter pixel-panel" hidden><span class="enter-small">YOU’RE OUTSIDE</span><strong id="near-name">Pak Kopi</strong><span class="enter-action">Visit <span>↗</span></span></button>
+    <button class="map-button pixel-panel" data-panel="map" aria-label="Open town map and project list"><span>⌘</span><span>Town map</span></button>
+    <div id="flight-caption" class="flight-caption pixel-panel" role="status" hidden></div><button id="skip-flight" class="skip-flight pixel-panel" hidden>Skip flight →</button><div id="arrival-message" class="arrival-message pixel-panel" role="status" hidden>Hello, Kuching. A new chapter begins.</div><div class="journey" aria-hidden="true"><span id="journey-marker"></span></div>
+    <p id="status" class="sr-only" role="status"></p>
+  </main>
+  <dialog id="panel" aria-labelledby="panel-title"><div class="dialog-top"><span id="panel-kicker">A LITTLE LOOK INSIDE</span><button id="close-panel" aria-label="Close panel">✕</button></div><div id="panel-body"></div></dialog>
+  <script src="costumes.js"></script><script src="education.js"></script><script src="plane-frames.js"></script><script src="plane-windows.js"></script><script src="travel-frames.js"></script><script src="journey.js"></script><script type="module" src="app.js"></script>
+</body>
+</html>
