@@ -1,5 +1,6 @@
 const desktop = document.querySelector('#desktop');
 import { musicMarkup, connectMusic } from './music.js';
+import { utilityMarkup, connectUtility, connectStickyNotes } from './utilities.js?v=desktop-apps';
 const tasks = document.querySelector('#tasks');
 const start = document.querySelector('#start');
 const startMenu = document.querySelector('#start-menu');
@@ -11,25 +12,30 @@ const resume = 'assets/Chung-Kai-Jian-Resume.pdf';
 const apps = [
   ['about', 'About Me', 'penguin'], ['projects', 'Projects', 'folder'],
   ['resume', 'Resume.pdf', 'file'], ['contact', 'Contact', 'mail'],
-  ['music', 'Music', 'cassette.png']
+  ['music', 'Music', 'cassette.png'], ['notepad', 'Notepad', 'notepad'],
+  ['reminders', 'Reminders', 'checklist'], ['bin', 'Sticky Note Bin', 'bin']
 ];
 const projects = [
   { id:'look', name:'Look', icon:'look-logo.png', status:'In development',
+    url:'https://github.com/kjchung007/Look', linkLabel:'View on GitHub',
     intro:'Shared meals. Simpler splits.',
     problem:'Keeping track of shared meals at university inspired me to build an app that scans receipts and records who owes whom.',
     contribution:'I researched similar apps, designed the screens, connected an image recognition API to extract receipt fields, and used Supabase to store records.',
     stack:'React Native · Supabase · AI image recognition' },
   { id:'pak-kopi', name:'Pak Kopi', icon:'pak-kopi-logo.png', status:'Hosted proposal',
+    url:'https://pak-kopi-order.vercel.app/',
     intro:'Coffee ordering, from customer to counter.',
     problem:'Customers browse menus and order through a PWA. Staff handle orders, and admins manage menus, promotions, branches and accounts.',
     contribution:'I researched the business, planned the customer, staff and admin workflows, directed implementation, and tested how the three systems work together.',
     stack:'PWA · Supabase · HitPay · Vercel' },
   { id:'soy', name:'SOY Crochet', icon:'soy-logo.png', status:'Business website',
+    url:'https://www.soycrochet.shop/',
     intro:'A little home for handmade crochet.',
     problem:'I wanted a place where people could see my mum’s crochet bags and charms and find out how to order them.',
     contribution:'I planned the site around her products, added videos of how she makes them, and built a clear route to ordering on WhatsApp.',
     stack:'TypeScript · Responsive web design' },
   { id:'hear-me-out', name:'Hear Me Out', icon:'hear-me-out-icon.png', status:'Working prototype',
+    url:'https://hear-me-out-inky.vercel.app/',
     intro:'A little less alone.',
     problem:'Explore a globe, share a short mood that disappears after an hour, or tune in to radio from another part of the world. Posts are placed at city level.',
     contribution:'I built the globe-first experience around short mood posts, reactions, saved places and a Live layer for radio and public camera streams.',
@@ -63,7 +69,6 @@ const projectDetails = {
 const icon = name => name.endsWith('.png')
   ? `<img class="pixel-icon project-logo" src="assets/${name}" alt="">`
   : `<span class="pixel-icon" data-icon="${name}" aria-hidden="true"></span>`;
-const button = (id, label) => `<button class="classic" data-open="${id}">${label}</button>`;
 function appLinks(className) {
   return apps.map(([id, label, art]) =>
     `<button class="${className}" data-open="${id}">${icon(art)}<span>${label}</span></button>`).join('');
@@ -71,6 +76,7 @@ function appLinks(className) {
 launchers.innerHTML = appLinks('launcher') +
   `<a class="launcher" href="${github}" target="_blank" rel="noopener"><img class="pixel-icon github-mark" src="assets/github-mark.svg" alt=""><span>GitHub</span></a>`;
 startMenu.innerHTML = appLinks('start-item');
+connectStickyNotes(desktop);
 function setStart(open) {
   startMenu.hidden = !open;
   start.setAttribute('aria-expanded', String(open));
@@ -95,15 +101,25 @@ const appContent = {
     <div class="pdf-preview"><img src="assets/resume-page-1.png" alt="Chung Kai Jian’s résumé, page 1"></div>`,
   contact: `<h2>Get in touch</h2><p>Have a developer opportunity or a project in mind? I’d love to hear from you.</p><p><a href="mailto:kjchung007@gmail.com">kjchung007@gmail.com</a></p>
     <div class="actions"><button class="classic" data-copy>Copy email</button></div><p class="copy-status" role="status"></p>`,
-  music: musicMarkup
+  music: musicMarkup,
+  ...utilityMarkup
 };
 for (const project of projects) {
   appContent[project.id] = `<p class="mono">${project.status}</p><h2>${project.intro}</h2><p>${project.problem}</p>
+    ${project.id === 'lofee' ? `<form class="utility-form lofee-demo">
+      <h3>Try Lofee</h3><p>Choose a style and play a sample inside KJ OS.</p>
+      <label>Style<select name="track">
+        <option value="coffee-piano">Soft piano</option><option value="rainy-rest">Rainy lo-fi</option><option value="ghost-town">Late-night lo-fi</option>
+      </select></label>
+      <button class="classic primary" type="submit">Play sample</button>
+      <audio controls preload="none" aria-label="Lofee sample player" hidden></audio>
+      <p class="utility-status" role="status"></p>
+    </form>` : ''}
+    <div class="actions"><a class="classic" href="${project.url}">${project.linkLabel ?? (project.id === 'lofee' ? 'Open full studio' : 'Visit website')} ↗</a></div>
     ${project.id === 'look' ? '<video controls playsinline preload="metadata" aria-label="Look app demonstration" src="assets/look-demo.mp4#t=0.1"></video>' : ''}
     <h3>What I built</h3><p>${project.contribution}</p>
     ${projectDetails[project.id].map(([heading,copy]) => `<section class="project-section"><h3>${heading}</h3><p>${copy}</p></section>`).join('')}
-    <h3>Technology</h3><p class="mono">${project.stack}</p>
-    ${project.url ? `<div class="actions"><a class="classic primary" href="${project.url}">Visit website ↗</a>${project.id === 'lofee' ? button('music','Listen to Lofee samples') : ''}</div>` : ''}`;
+    <h3>Technology</h3><p class="mono">${project.stack}</p>`;
 }
 const definitions = new Map([...apps, ...projects.map(p => [p.id,p.name,p.icon]), ['welcome','Welcome to KJ OS','penguin']]
   .map(([id, label, art]) => [id,{label,art}]));
@@ -142,9 +158,25 @@ function createWindow(id) {
   }
   desktop.append(el);
   if (id === 'music') connectMusic(el);
+  if (id in utilityMarkup) connectUtility(id, el);
+  if (id === 'lofee') connectLofeeDemo(el);
   el.style.left = Math.min(Math.max(116, desktop.clientWidth * .17 + windows.size % 4 * 26), Math.max(0,desktop.clientWidth - el.offsetWidth - 8)) + 'px';
   el.style.top = Math.min(48 + windows.size % 4 * 30, Math.max(0,desktop.clientHeight - el.offsetHeight - 8)) + 'px';
   return register(id, el);
+}
+function connectLofeeDemo(el) {
+  const form = el.querySelector('.lofee-demo');
+  const audio = form.querySelector('audio');
+  const status = form.querySelector('[role=status]');
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const file = 'assets/audio/' + form.elements.track.value + '.mp3';
+    if (audio.getAttribute('src') !== file) audio.src = file;
+    audio.hidden = false;
+    status.textContent = '';
+    try { await audio.play(); }
+    catch { status.textContent = 'Use the player to start the sample.'; }
+  });
 }
 function showActive(state) {
   if (active && active !== state) active.el.querySelector('video')?.pause();
@@ -164,7 +196,7 @@ function showActive(state) {
     task.dataset.task = entry.id;
     task.dataset.state = entry.status;
     const { label, art } = definitions.get(entry.id);
-    task.innerHTML = `${icon(art)}<span class="task-label">${label}</span>`;
+    task.innerHTML = icon(art);
     task.setAttribute('aria-label', label);
     task.title = entry.status === 'minimized' ? `Restore ${label}` : label;
     task.setAttribute('aria-pressed',String(entry === state));
@@ -192,6 +224,7 @@ function syncLink() {
 function closeWindow(state, status) {
   state.status = status;
   state.el.querySelector('video')?.pause();
+  if (status === 'closed' && state.id === 'lofee') state.el.querySelector('audio').pause();
   const next = [...windows.values()].filter(entry => entry.status === 'open').sort((a,b) => b.order-a.order)[0];
   if (next) focusWindow(next);
   else showActive(null);
@@ -264,7 +297,7 @@ function playPress(target) {
   const task = target.closest('[data-task]');
   if (control) playTap(control.dataset.control);
   else if (task && windows.get(task.dataset.task) === active) playTap('minimize');
-  else if (target === desktop || target.closest('button, a, summary')) playTap();
+  else if (target === desktop || target.closest('button, a, summary, input[type=checkbox]')) playTap();
 }
 
 const selectionBox = desktop.querySelector('.desktop-selection');
