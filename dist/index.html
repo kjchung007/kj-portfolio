@@ -1,36 +1,52 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#fff0ce"><meta name="description" content="Explore Kai Jian’s little Sandakan town. A playful portfolio of web and mobile projects, guided by a tiny penguin.">
-  <title>Kai Jian · A little town of things I make</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232b3032'/%3E%3Crect x='7' y='7' width='18' height='13' rx='6' fill='%23fff1d0'/%3E%3Cpath d='M12 12h2v2h-2m5-2h2v2h-2' stroke='%232b3032' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Chung Kai Jian’s developer portfolio. Explore selected web and mobile projects from a retro Sandakan desktop.">
+<title>KJ OS · Kai Jian’s portfolio</title>
+<link rel="stylesheet" href="desktop.css?v=music-library">
+<script src="desktop.js?v=music-library" type="module"></script>
 </head>
 <body>
-  <a class="skip" href="#project-list">Skip to projects</a>
-  <header class="topbar">
-    <button class="brand" id="home" aria-label="Return to old town"><span class="brand-mark">KJ</span><span>LITTLE TOWN<span class="brand-sub">A portfolio by Kai Jian</span></span></button>
-    <nav aria-label="Main navigation">
-      <button data-panel="map"><span class="nav-symbol">⌘</span><span>Explore</span></button>
-      <button data-panel="about"><span class="nav-symbol">☺</span><span>About</span></button>
-      <a href="assets/Chung-Kai-Jian-Resume.pdf" target="_blank" rel="noopener"><span class="nav-symbol">▤</span><span>Résumé</span></a>
-      <button data-panel="contact"><span class="nav-symbol">✉</span><span>Contact</span></button>
+<a class="skip-link" href="#welcome-heading">Skip to introduction</a>
+<header class="menu-bar">
+  <button data-open="welcome" class="wordmark"><span class="pixel-icon" data-icon="penguin"></span>KJ OS</button>
+  <button id="sound" aria-label="Desktop sound effects" aria-pressed="true" title="Turn sound off" type="button"><span class="pixel-icon" data-icon="speaker" aria-hidden="true"></span></button>
+</header>
+<main id="desktop" class="desktop" aria-label="KJ OS desktop">
+  <nav class="launchers" aria-label="Desktop apps"></nav>
+  <aside class="sticky" aria-hidden="true">Open a folder.<br>Have a look around.</aside>
+  <button class="desktop-pet" aria-label="Penguin. Drag to move, or press Enter to say hello" data-pose="idle"><span class="pet-sprite" aria-hidden="true"></span><span class="speech" hidden></span></button>
+  <section class="window welcome" id="window-welcome" data-window="welcome" aria-labelledby="welcome-title">
+    <header class="title-bar"><span id="welcome-title">Welcome to KJ OS</span><div class="window-controls"></div></header>
+    <nav class="window-menu" aria-label="Welcome menus">
+      <details><summary>File</summary><div><button data-open="projects">Open Projects</button><button data-open="resume">Open résumé</button></div></details>
+      <details><summary>View</summary><div><button data-control="maximize" aria-label="Toggle welcome window size">Toggle window size</button></div></details>
+      <details><summary>Help</summary><div><button data-open="about">About Kai Jian</button><button data-open="contact">Contact</button></div></details>
     </nav>
-  </header>
-  <main id="world" aria-label="Interactive Sandakan town">
-    <canvas id="town" tabindex="0" aria-label="Walk through Kai Jian’s town using left and right arrow keys or A and D. Press Up or Enter near a shop to explore its project. Press Down to leave a shop. Use Explore for a project list."></canvas>
-    <div id="loading" role="status"><div class="loading-penguin">••</div><p>Opening the little town…</p></div>
-    <section class="welcome pixel-panel" id="welcome"><span class="eyebrow">FROM SCHOOL DAYS TO THINGS I MAKE</span><h1>A little walk.<br>Through my story.</h1><p>Hi, I’m Kai Jian. My story starts in Sandakan.</p><button id="begin" class="text-button">Start my story <span>→</span></button></section>
-    <div class="location pixel-panel" aria-live="polite"><span class="location-dot"></span><span id="district">Old town</span></div>
-    <div class="hint" id="hint">← → to walk <span>·</span> click a shop to visit</div>
-    <div class="controls"><button id="left" aria-label="Walk left">←</button><button id="right" aria-label="Walk right">→</button></div>
-    <button id="enter" class="enter pixel-panel" hidden><span class="enter-small">YOU’RE OUTSIDE</span><strong id="near-name">Pak Kopi</strong><span class="enter-action">Visit <span>↗</span></span></button>
-    <button class="map-button pixel-panel" data-panel="map" aria-label="Open town map and project list"><span>⌘</span><span>Town map</span></button>
-    <div id="flight-caption" class="flight-caption pixel-panel" role="status" hidden></div><button id="skip-flight" class="skip-flight pixel-panel" hidden>Skip flight →</button><div id="arrival-message" class="arrival-message pixel-panel" role="status" hidden>Hello, Kuching. A new chapter begins.</div><div class="journey" aria-hidden="true"><span id="journey-marker"></span></div>
-    <p id="status" class="sr-only" role="status"></p>
-  </main>
-  <dialog id="panel" aria-labelledby="panel-title"><div class="dialog-top"><span id="panel-kicker">A LITTLE LOOK INSIDE</span><button id="close-panel" aria-label="Close panel">✕</button></div><div id="panel-body"></div></dialog>
-  <script src="costumes.js"></script><script src="education.js"></script><script src="plane-frames.js"></script><script src="plane-windows.js"></script><script src="travel-frames.js"></script><script src="journey.js"></script><script type="module" src="app.js"></script>
+    <div class="window-body welcome-body">
+      <div class="intro">
+        <p class="eyebrow">CHUNG KAI JIAN / DEVELOPER</p>
+        <h1 id="welcome-heading" tabindex="-1">Small ideas.<br>Useful things.</h1>
+        <p>I build friendly web and mobile experiences.</p>
+        <div class="actions"><button class="classic primary" data-open="projects">Explore projects</button><button class="classic" data-open="about">About me</button></div>
+      </div>
+      <img class="welcome-pet" src="assets/desktop-welcome.png" alt="Pixel penguin with a cup of coffee on a windowsill">
+    </div>
+  </section>
+  <section class="mobile-feature" aria-label="Featured project">
+    <button class="classic" data-open="look"><img class="pixel-icon project-logo" src="assets/look-logo.png" alt=""><strong>Featured · Look</strong></button>
+  </section>
+</main>
+<footer class="taskbar">
+  <button id="start" class="classic" aria-expanded="false" aria-controls="start-menu"><span class="pixel-icon" data-icon="penguin"></span>Start</button>
+  <nav id="start-menu" class="start-menu" aria-label="Start menu" hidden></nav>
+  <div id="tasks" aria-label="Open windows"></div>
+  <nav class="mobile-dock" aria-label="Quick access"><button data-home>Home</button><button data-open="projects">Projects</button><button data-open="contact">Contact</button></nav>
+  <a class="tray-github" href="https://github.com/kjchung007" target="_blank" rel="noopener">GitHub</a>
+  <time id="clock" aria-label="Malaysia time"></time>
+</footer>
+<noscript><p>Enable JavaScript to open the portfolio apps.</p></noscript>
 </body>
 </html>
