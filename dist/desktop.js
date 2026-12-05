@@ -1,6 +1,6 @@
 const desktop = document.querySelector('#desktop');
 import { musicMarkup, connectMusic } from './music.js';
-import { utilityMarkup, connectUtility, connectStickyNotes } from './utilities.js?v=desktop-apps';
+import { utilityMarkup, connectUtility, connectStickyNotes } from './utilities.js?v=utility-redesign';
 const tasks = document.querySelector('#tasks');
 const start = document.querySelector('#start');
 const startMenu = document.querySelector('#start-menu');
@@ -12,8 +12,8 @@ const resume = 'assets/Chung-Kai-Jian-Resume.pdf';
 const apps = [
   ['about', 'About Me', 'penguin'], ['projects', 'Projects', 'folder'],
   ['resume', 'Resume.pdf', 'file'], ['contact', 'Contact', 'mail'],
-  ['music', 'Music', 'cassette.png'], ['notepad', 'Notepad', 'notepad'],
-  ['reminders', 'Reminders', 'checklist'], ['bin', 'Sticky Note Bin', 'bin']
+  ['music', 'Music', 'cassette.png'], ['notepad', 'Notepad', 'kj-notepad.png'],
+  ['reminders', 'To Do', 'kj-todo.png'], ['bin', 'Recycle Bin', 'kj-bin.png']
 ];
 const projects = [
   { id:'look', name:'Look', icon:'look-logo.png', status:'In development',
@@ -67,7 +67,7 @@ const projectDetails = {
 };
 
 const icon = name => name.endsWith('.png')
-  ? `<img class="pixel-icon project-logo" src="assets/${name}" alt="">`
+  ? `<img class="pixel-icon project-logo${name.startsWith('kj-') ? ' utility-icon' : ''}" src="assets/${name}" alt="">`
   : `<span class="pixel-icon" data-icon="${name}" aria-hidden="true"></span>`;
 function appLinks(className) {
   return apps.map(([id, label, art]) =>
@@ -207,7 +207,10 @@ function focusWindow(state, moveFocus = false) {
   state.order = ++layer;
   state.el.style.zIndex = state.order;
   showActive(state);
-  if (moveFocus) state.el.focus({preventScroll:true});
+  if (moveFocus) {
+    const editor = !mobile.matches && state.id === 'notepad' ? state.el.querySelector('#note-text') : null;
+    (editor || state.el).focus({preventScroll:true});
+  }
 }
 function openWindow(id, opener, updateLink = true) {
   if (!definitions.has(id)) return;

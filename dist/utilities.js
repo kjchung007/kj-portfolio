@@ -6,15 +6,16 @@ const stickyLimit = 3;
 const formatDate = new Intl.DateTimeFormat(undefined, {dateStyle:'medium'});
 
 export const utilityMarkup = {
-  notepad: `<form class="utility-form">
-    <label for="note-text">Your notes</label>
-    <textarea id="note-text" rows="9" maxlength="20000" placeholder="Write something…"></textarea>
-    <div class="utility-actions">
-      <button class="classic primary" type="submit">Save note</button>
-      <button class="classic" type="button" data-pin-note>Pin to wallpaper</button>
-      <span>Saved in this browser</span>
+  notepad: `<form class="notepad-editor">
+    <div class="editor-toolbar">
+      <button class="editor-save" type="submit" title="Save locally (Ctrl+Enter or Cmd+Enter)" aria-keyshortcuts="Control+Enter Meta+Enter Control+s Meta+s">Save</button>
+      <button type="button" data-pin-note title="Pin a copy of this note to the wallpaper">Pin as sticky</button>
     </div>
-    <p class="utility-status" role="status"></p>
+    <textarea id="note-text" aria-label="Note text" aria-describedby="note-shortcut" rows="9" maxlength="20000" placeholder="Start typing…" spellcheck="false"></textarea>
+    <div class="editor-status">
+      <span data-caret>Ln 1, Col 1</span><span data-note-count>0 characters</span>
+      <span id="note-shortcut">Ctrl/⌘ + Enter to save</span><span role="status">Saved in this browser</span>
+    </div>
   </form>
   <details class="feedback-section">
     <summary>Send private feedback to Kai Jian</summary>
@@ -26,28 +27,53 @@ export const utilityMarkup = {
       <p class="utility-status" role="status"></p>
     </form>
   </details>`,
-  reminders: `<form class="utility-form">
-    <label>Reminder<input name="reminder" required maxlength="140" placeholder="What do you need to do?"></label>
-    <div class="utility-actions">
-      <label>Due date (optional)<input name="due" type="date"></label>
-      <button class="classic primary" type="submit">Add reminder</button>
+  reminders: `<section class="todo-sheet">
+    <header class="todo-heading"><h2>To Do</h2><span data-todo-count aria-label="Items left">0</span></header>
+    <ul class="reminder-list" aria-label="To-do checklist"></ul>
+    <div class="todo-entry">
+      <form>
+        <span class="todo-circle" aria-hidden="true"></span>
+        <input name="reminder" aria-label="New to-do" maxlength="140" placeholder="New to-do" enterkeyhint="done">
+        <button type="submit" title="Add to-do" aria-label="Add to-do">＋</button>
+      </form>
     </div>
     <p class="utility-status" role="status"></p>
-  </form>
-  <ul class="reminder-list" aria-label="Reminder checklist"></ul>
-  <p class="reminder-empty">Your checklist is empty.</p>`,
-  bin: `<ul class="reminder-list bin-list" aria-label="Pinned notes"></ul>
-    <p class="bin-empty">There are no pinned notes to remove.</p>
-    <p class="utility-status" role="status"></p>`
+  </section>`,
+  bin: `<div class="bin-toolbar"><button type="button" class="classic" data-empty-bin>Empty Recycle Bin</button></div>
+    <table class="bin-table"><thead><tr><th scope="col">Name</th><th scope="col">Date deleted</th><th scope="col">Action</th></tr></thead><tbody></tbody></table>
+    <p class="bin-empty">The Recycle Bin is empty.</p>
+    <details class="bin-wallpaper"><summary>Notes on wallpaper</summary><ul class="bin-pinned" aria-label="Notes on wallpaper"></ul></details>
+    <p class="bin-status" role="status"></p>`
 };
 
 function connectNotepad(el) {
   const field = el.querySelector('textarea');
-  const status = el.querySelector('[role=status]');
+  const editor = el.querySelector('.notepad-editor');
+  const status = editor.querySelector('[role=status]');
+  const caret = editor.querySelector('[data-caret]');
+  const count = editor.querySelector('[data-note-count]');
   try { field.value = localStorage.getItem(noteKey) ?? ''; }
   catch { status.textContent = 'Saved notes are unavailable in this browser.'; }
 
-  el.querySelector('form').addEventListener('submit', event => {
+  function updateStats() {
+    const lines = field.value.slice(0, field.selectionEnd).split('\n');
+    caret.textContent = `Ln ${lines.length}, Col ${lines.at(-1).length + 1}`;
+    count.textContent = `${field.value.length} characters`;
+  }
+  updateStats();
+  field.addEventListener('input', () => {
+    updateStats();
+    status.textContent = 'Unsaved changes';
+  });
+  for (const event of ['select', 'keyup', 'click']) field.addEventListener(event, updateStats);
+  editor.addEventListener('keydown', event => {
+    if (event.isComposing || !(event.ctrlKey || event.metaKey)) return;
+    if (event.key === 'Enter' || event.key.toLowerCase() === 's') {
+      event.preventDefault();
+      editor.requestSubmit();
+    }
+  });
+  editor.addEventListener('submit', event => {
     event.preventDefault();
     try {
       localStorage.setItem(noteKey, field.value);
@@ -65,9 +91,10 @@ function connectNotepad(el) {
     }
     try {
       const notes = readStickies();
-      if (notes.some(note => note.text === text)) {
+      const pinned = notes.filter(note => !note.deletedAt);
+      if (pinned.some(note => note.text === text)) {
         status.textContent = 'This note is already pinned.';
-      } else if (notes.length >= stickyLimit) {
+      } else if (pinned.length >= stickyLimit) {
         status.textContent = 'All three spots are full. Use the bin to remove a pinned note.';
       } else {
         writeStickies([...notes, {id:crypto.randomUUID(), text}]);
@@ -110,12 +137,16 @@ function connectFeedback(form) {
 
 function readStickies() {
   const notes = JSON.parse(localStorage.getItem(stickyKey) ?? '[]');
-  return Array.isArray(notes) ? notes.slice(0, stickyLimit) : [];
+  return Array.isArray(notes) ? notes : [];
 }
 
 function writeStickies(notes) {
   localStorage.setItem(stickyKey, JSON.stringify(notes));
   document.dispatchEvent(new Event(stickyChanged));
+}
+
+function trashSticky(id) {
+  writeStickies(readStickies().map(note => note.id === id ? {...note, deletedAt:Date.now()} : note));
 }
 
 function onStickiesChanged(render) {
@@ -132,14 +163,17 @@ function onStickiesChanged(render) {
 
 export function connectStickyNotes(desktop) {
   const board = desktop.querySelector('.pinned-notes');
+  const placed = desktop.querySelector('.placed-notes');
   const sample = desktop.querySelector('.sticky-sample');
   const bin = desktop.querySelector('.launcher[data-open=bin]');
   let draggedNote;
 
   onStickiesChanged(notes => {
-    sample.hidden = notes.length > 0;
+    const pinned = notes.filter(note => !note.deletedAt);
+    sample.hidden = pinned.length > 0;
     board.replaceChildren();
-    for (const note of notes) {
+    placed.replaceChildren();
+    for (const note of pinned) {
       const card = document.createElement('article');
       card.className = 'sticky-card';
       card.dataset.note = note.id;
@@ -149,21 +183,28 @@ export function connectStickyNotes(desktop) {
       const body = document.createElement('p');
       body.textContent = rest.length ? rest.join('\n') : note.text;
       card.append(title, body);
-      board.append(card);
+      if (note.position) {
+        card.style.setProperty('--note-x', note.position.x + '%');
+        card.style.setProperty('--note-y', note.position.y + '%');
+        placed.append(card);
+      } else board.append(card);
     }
   });
-  board.addEventListener('pointerdown', event => {
+  desktop.addEventListener('pointerdown', event => {
     const card = event.target.closest('[data-note]');
-    if (!card || draggedNote || event.button !== 0 || event.pointerType !== 'mouse') return;
+    if (!card || draggedNote || event.button !== 0 || matchMedia('(max-width:700px)').matches) return;
     event.preventDefault();
-    draggedNote = {card, pointer:event.pointerId, x:event.clientX, y:event.clientY};
-    board.setPointerCapture(event.pointerId);
+    draggedNote = {card, pointer:event.pointerId, x:event.clientX, y:event.clientY, moved:false};
+    desktop.setPointerCapture(event.pointerId);
   });
-  board.addEventListener('pointermove', event => {
+  desktop.addEventListener('pointermove', event => {
     if (draggedNote?.pointer !== event.pointerId) return;
     const x = event.clientX - draggedNote.x;
     const y = event.clientY - draggedNote.y;
-    draggedNote.card.style.transform = `translate(${x}px,${y}px)`;
+    if (!draggedNote.moved && Math.hypot(x,y) < 4) return;
+    draggedNote.moved = true;
+    draggedNote.card.style.setProperty('--drag-x', x + 'px');
+    draggedNote.card.style.setProperty('--drag-y', y + 'px');
     bin.classList.toggle('drop-ready', overBin(event));
   });
   function overBin(event) {
@@ -172,45 +213,104 @@ export function connectStickyNotes(desktop) {
   }
   function stopDrag(event) {
     if (draggedNote?.pointer !== event.pointerId) return;
-    const {card} = draggedNote;
+    const {card, moved} = draggedNote;
+    const dropped = card.getBoundingClientRect();
     draggedNote = null;
-    card.style.transform = '';
+    card.style.removeProperty('--drag-x');
+    card.style.removeProperty('--drag-y');
     bin.classList.remove('drop-ready');
-    if (event.type !== 'pointerup' || !overBin(event)) return;
-    try { writeStickies(readStickies().filter(note => note.id !== card.dataset.note)); }
-    catch { bin.focus(); }
+    if (event.type !== 'pointerup' || !moved) return;
+    try {
+      if (overBin(event)) {
+        trashSticky(card.dataset.note);
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          bin.querySelector('img').animate(
+            [{transform:'translateY(-5px) scale(1.12)'}, {transform:'translateY(2px) scale(.86,1.04)'}, {transform:'translateY(-6px) scale(1.07)'}, {transform:'none'}],
+            {duration:340, easing:'ease-out'}
+          );
+        }
+      } else {
+        const surface = desktop.getBoundingClientRect();
+        const percent = (offset, available) => 100 * Math.min(1, Math.max(0, offset / Math.max(1,available)));
+        const position = {
+          x:percent(dropped.left - surface.left, surface.width - dropped.width),
+          y:percent(dropped.top - surface.top, surface.height - dropped.height)
+        };
+        writeStickies(readStickies().map(note => note.id === card.dataset.note ? {...note, position} : note));
+      }
+    } catch { card.focus(); }
   }
-  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) board.addEventListener(event, stopDrag);
+  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) desktop.addEventListener(event, stopDrag);
 }
 
 function connectBin(el) {
-  const list = el.querySelector('.bin-list');
+  const table = el.querySelector('.bin-table tbody');
   const empty = el.querySelector('.bin-empty');
+  const wallpaper = el.querySelector('.bin-wallpaper');
+  const list = el.querySelector('.bin-pinned');
+  const clear = el.querySelector('[data-empty-bin]');
   const status = el.querySelector('[role=status]');
+
+  function action(label, handle) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'classic';
+    button.textContent = label;
+    button.addEventListener('click', () => {
+      try {
+        status.textContent = handle();
+        (table.querySelector('button') ?? (clear.disabled ? el : clear)).focus();
+      } catch {
+        status.textContent = 'Could not update the Recycle Bin.';
+      }
+    });
+    return button;
+  }
+
   onStickiesChanged(notes => {
-    empty.hidden = notes.length > 0;
+    const deleted = notes.filter(note => note.deletedAt).sort((a,b) => b.deletedAt - a.deletedAt);
+    const pinned = notes.filter(note => !note.deletedAt);
+    clear.disabled = deleted.length === 0;
+    empty.hidden = deleted.length > 0;
+    wallpaper.hidden = pinned.length === 0;
+    table.replaceChildren();
     list.replaceChildren();
-    for (const note of notes) {
-      const row = document.createElement('li');
-      row.className = 'reminder-row';
-      const text = document.createElement('span');
-      text.className = 'bin-note';
-      text.textContent = note.text;
-      const remove = document.createElement('button');
-      remove.type = 'button';
-      remove.className = 'classic';
-      remove.textContent = 'Remove';
-      remove.addEventListener('click', () => {
-        try {
-          writeStickies(readStickies().filter(entry => entry.id !== note.id));
-          (list.querySelector('button') ?? el).focus();
-          status.textContent = 'Sticky note removed from the wallpaper.';
-        } catch {
-          status.textContent = 'Could not remove the note.';
+    for (const note of deleted) {
+      const row = table.insertRow();
+      const name = row.insertCell();
+      name.className = 'bin-name';
+      name.textContent = note.text.split('\n')[0];
+      name.title = note.text;
+      row.insertCell().textContent = formatDate.format(note.deletedAt);
+      const restore = action('Restore', () => {
+        const current = readStickies();
+        if (current.filter(entry => !entry.deletedAt).length >= stickyLimit) {
+          return 'All three wallpaper spots are full.';
         }
+        writeStickies(current.map(entry => entry.id === note.id ? {...entry, deletedAt:null} : entry));
+        return 'Sticky note restored to the wallpaper.';
       });
-      row.append(text, remove);
+      row.insertCell().append(restore);
+    }
+    for (const note of pinned) {
+      const row = document.createElement('li');
+      const text = document.createElement('span');
+      text.textContent = note.text;
+      row.append(text, action('Move to bin', () => {
+        trashSticky(note.id);
+        return 'Sticky note moved to the Recycle Bin.';
+      }));
       list.append(row);
+    }
+  });
+  clear.addEventListener('click', () => {
+    if (!confirm('Permanently delete the sticky notes in the Recycle Bin?')) return;
+    try {
+      writeStickies(readStickies().filter(note => !note.deletedAt));
+      status.textContent = 'Recycle Bin emptied.';
+      el.focus();
+    } catch {
+      status.textContent = 'Could not empty the Recycle Bin.';
     }
   });
 }
@@ -223,8 +323,9 @@ function readReminders() {
 function connectReminders(el) {
   const list = el.querySelector('.reminder-list');
   const form = el.querySelector('form');
-  const status = form.querySelector('[role=status]');
-  const empty = el.querySelector('.reminder-empty');
+  const input = form.elements.reminder;
+  const status = el.querySelector('[role=status]');
+  const remaining = el.querySelector('[data-todo-count]');
 
   function changeList(update) {
     try {
@@ -240,7 +341,7 @@ function connectReminders(el) {
 
   function render(reminders) {
     list.replaceChildren();
-    empty.hidden = reminders.length > 0;
+    remaining.textContent = String(reminders.filter(item => !item.done).length);
     for (const reminder of reminders) {
       const row = document.createElement('li');
       row.className = 'reminder-row';
@@ -262,20 +363,24 @@ function connectReminders(el) {
   }
 
   try { render(readReminders()); }
-  catch { status.textContent = 'Saved reminders are unavailable in this browser.'; }
+  catch { status.textContent = 'Saved to-dos are unavailable in this browser.'; }
+
+  el.querySelector('.todo-entry').addEventListener('click', event => {
+    if (!event.target.closest('button')) input.focus();
+  });
 
   form.addEventListener('submit', event => {
     event.preventDefault();
-    const text = form.elements.reminder.value.trim();
+    const text = input.value.trim();
     if (!text) {
-      status.textContent = 'Enter a reminder first.';
+      input.focus();
       return;
     }
-    const reminder = {id:crypto.randomUUID(), text, due:form.elements.due.value, done:false};
+    const reminder = {id:crypto.randomUUID(), text, done:false};
     if (changeList(reminders => [...reminders, reminder])) {
       form.reset();
-      form.elements.reminder.focus();
-      status.textContent = 'Reminder added.';
+      input.focus();
+      status.textContent = 'To-do added.';
     }
   });
 
@@ -286,7 +391,7 @@ function connectReminders(el) {
       reminder.id === id ? {...reminder, done:checkbox.checked} : reminder));
     if (updated) {
       (list.querySelector(`[data-id="${id}"] input`) ?? form.elements.reminder).focus();
-      status.textContent = checkbox.checked ? 'Reminder completed.' : 'Reminder reopened.';
+      status.textContent = checkbox.checked ? 'To-do completed.' : 'To-do reopened.';
     } else checkbox.checked = !checkbox.checked;
   });
   list.addEventListener('click', event => {
@@ -297,7 +402,7 @@ function connectReminders(el) {
     if (changeList(reminders => reminders.filter(reminder => reminder.id !== row.dataset.id))) {
       const focusTarget = (next && list.querySelector(`[data-id="${next}"] button`)) || form.elements.reminder;
       focusTarget.focus();
-      status.textContent = 'Reminder removed.';
+      status.textContent = 'To-do removed.';
     }
   });
 }
