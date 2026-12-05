@@ -4,6 +4,7 @@ const tasks = document.querySelector('#tasks');
 const start = document.querySelector('#start');
 const startMenu = document.querySelector('#start-menu');
 const mobile = matchMedia('(max-width: 700px)');
+const launchers = document.querySelector('.launchers');
 const github = 'https://github.com/kjchung007';
 const resume = 'assets/Chung-Kai-Jian-Resume.pdf';
 
@@ -38,7 +39,7 @@ const projects = [
     problem:'Local vacancies can be scattered across social posts and group chats. Croc on Tree gives job seekers a place to browse Sabah vacancies by district and find application details.',
     contribution:'I built the mobile job browsing experience and the admin workflow for sourcing and publishing listings.',
     stack:'Next.js · TypeScript · Supabase · Vercel' },
-  { id:'lofee', name:'Lofee', icon:'lofee-logo.png', status:'Music studio',
+  { id:'lofee', name:'Lofee', icon:'lofee-logo.png', status:'Music studio', url:'https://www.lofee.my/',
     intro:'Make a little room for lo-fi.',
     problem:'Lofee is a studio for creating and editing instrumental lo-fi. A prompt, style and target duration are enough to start a track and open it in the editor.',
     contribution:'I built the creation flow, track history and editor, including trim, fades and WAV export. I also built a browser demo that lets visitors try the workflow without using paid generation credits.',
@@ -67,7 +68,8 @@ function appLinks(className) {
   return apps.map(([id, label, art]) =>
     `<button class="${className}" data-open="${id}">${icon(art)}<span>${label}</span></button>`).join('');
 }
-document.querySelector('.launchers').innerHTML = appLinks('launcher');
+launchers.innerHTML = appLinks('launcher') +
+  `<a class="launcher" href="${github}" target="_blank" rel="noopener"><img class="pixel-icon github-mark" src="assets/github-mark.svg" alt=""><span>GitHub</span></a>`;
 startMenu.innerHTML = appLinks('start-item');
 function setStart(open) {
   startMenu.hidden = !open;
@@ -83,17 +85,16 @@ const appContent = {
     <section><h3>What got me building</h3><p>At university, splitting a meal often meant keeping track of receipts and asking who still owed what. That became Look, an app for scanning receipts and recording shared expenses. Helping my mum show her handmade products online became SOY Crochet.</p></section>
     <section><h3>From a sketch to a working product</h3><p>I start with the people using the product. For Pak Kopi, that meant thinking through how a customer orders, how staff see the order and how an admin updates the menu or promotions. I research familiar interfaces, sketch the flow, and test it as I build.</p></section>
     <section><h3>How I use AI</h3><p>I regularly use Codex, Claude Code and Lovable. I give the tools examples and context, check their work, and test the frontend and backend together. I like finding ways to make an interface easier to understand and its behaviour more reliable.</p></section>
-    <section><h3>Tools I work with</h3><p>Java and MySQL across multiple projects, plus JavaScript, HTML, CSS, React and React Native in my web and mobile work.</p></section>
-    <div class="actions">${button('projects','Explore projects')} ${button('resume','Open résumé')} ${button('contact','Get in touch')}</div></article>`,
+    <section><h3>Tools I work with</h3><p>Java and MySQL across multiple projects, plus JavaScript, HTML, CSS, React and React Native in my web and mobile work.</p></section></article>`,
   projects: `<div class="file-explorer">
-    <div class="explorer-toolbar"><button class="classic" data-open="welcome" aria-label="Go up to the desktop">↑</button><div class="address"><span>Address</span><strong>${icon('folder')} Desktop / Projects</strong></div><button class="classic" data-view-toggle aria-pressed="false">List</button></div>
-    <div class="explorer-main"><nav class="explorer-sidebar" aria-label="Explorer places"><strong>Places</strong><button data-open="welcome">${icon('desktop')} Desktop</button><button data-open="projects" aria-current="page">${icon('folder')} Projects</button></nav>
+    <div class="explorer-toolbar"><div class="address"><span>Address</span><strong>${icon('folder')} Desktop / Projects</strong></div><button class="classic" data-view-toggle aria-pressed="false">List</button></div>
     <div class="explorer-files" aria-label="Project files">${projects.map(p =>
-      `<button class="explorer-file" data-open="${p.id}">${icon(p.icon)}<strong>${p.name}</strong></button>`).join('')}</div></div>
+      `<button class="explorer-file" data-open="${p.id}">${icon(p.icon)}<strong>${p.name}</strong></button>`).join('')}</div>
     <div class="explorer-status">${projects.length} items</div></div>`,
-  resume: `<h2>Chung Kai Jian</h2><p>Developer résumé</p><div class="actions"><a class="classic primary" href="${resume}" target="_blank" rel="noopener">View PDF</a><a class="classic" href="${resume}" download>Download PDF</a></div>`,
+  resume: `<div class="pdf-toolbar"><a class="classic" href="${resume}" download>Download PDF</a></div>
+    <div class="pdf-preview"><img src="assets/resume-page-1.png" alt="Chung Kai Jian’s résumé, page 1"></div>`,
   contact: `<h2>Get in touch</h2><p>Have a developer opportunity or a project in mind? I’d love to hear from you.</p><p><a href="mailto:kjchung007@gmail.com">kjchung007@gmail.com</a></p>
-    <div class="actions"><button class="classic" data-copy>Copy email</button><a class="classic" href="${github}">GitHub</a></div><p class="copy-status" role="status"></p>`,
+    <div class="actions"><button class="classic" data-copy>Copy email</button></div><p class="copy-status" role="status"></p>`,
   music: musicMarkup
 };
 for (const project of projects) {
@@ -102,7 +103,7 @@ for (const project of projects) {
     <h3>What I built</h3><p>${project.contribution}</p>
     ${projectDetails[project.id].map(([heading,copy]) => `<section class="project-section"><h3>${heading}</h3><p>${copy}</p></section>`).join('')}
     <h3>Technology</h3><p class="mono">${project.stack}</p>
-    <div class="actions">${button('projects','Back to Projects')}${project.url ? `<a class="classic primary" href="${project.url}">Visit website</a>` : ''}${project.id === 'lofee' ? button('music','Listen to Lofee samples') : ''}<a class="classic" href="${github}?tab=repositories">Browse my GitHub</a></div>`;
+    ${project.url ? `<div class="actions"><a class="classic primary" href="${project.url}">Visit website ↗</a>${project.id === 'lofee' ? button('music','Listen to Lofee samples') : ''}</div>` : ''}`;
 }
 const definitions = new Map([...apps, ...projects.map(p => [p.id,p.name,p.icon]), ['welcome','Welcome to KJ OS','penguin']]
   .map(([id, label, art]) => [id,{label,art}]));
@@ -110,7 +111,6 @@ const windows = new Map();
 let layer = 1;
 let active = null;
 let soundOn = true;
-const clickSounds = new Map();
 const controls = [
   ['minimize','Minimise','−'], ['maximize','Maximise','□'], ['close','Close','×']
 ];
@@ -150,8 +150,7 @@ function showActive(state) {
   if (active && active !== state) active.el.querySelector('video')?.pause();
   active = state;
   const mobileProjectOpen = mobile.matches && Boolean(state && state.id !== 'welcome');
-  document.querySelector('.launchers').inert = mobileProjectOpen;
-  document.querySelector('.mobile-feature').inert = mobileProjectOpen;
+  launchers.inert = mobileProjectOpen;
   for (const entry of windows.values()) {
     const visible = entry.status === 'open' && (!mobile.matches || entry.id === 'welcome' || entry === state);
     entry.el.hidden = !visible;
@@ -163,7 +162,11 @@ function showActive(state) {
     if (entry.status === 'closed') continue;
     const task = document.createElement('button');
     task.dataset.task = entry.id;
-    task.textContent = definitions.get(entry.id).label;
+    task.dataset.state = entry.status;
+    const { label, art } = definitions.get(entry.id);
+    task.innerHTML = `${icon(art)}<span class="task-label">${label}</span>`;
+    task.setAttribute('aria-label', label);
+    task.title = entry.status === 'minimized' ? `Restore ${label}` : label;
     task.setAttribute('aria-pressed',String(entry === state));
     tasks.append(task);
   }
@@ -194,7 +197,7 @@ function closeWindow(state, status) {
   else showActive(null);
   if (state.opener?.isConnected && state.opener.getClientRects().length && !state.opener.closest('[inert]')) state.opener.focus();
   else if (next) next.el.focus();
-  else (mobile.matches ? document.querySelector('[data-home]') : start).focus();
+  else start.focus();
   syncLink();
 }
 function maximize(state) {
@@ -221,16 +224,89 @@ function setupDrag(state) {
     if (!mobile.matches && !event.target.closest('button')) maximize(state);
   });
 }
+const AudioContextType = window.AudioContext || window.webkitAudioContext;
+const audioContext = AudioContextType ? new AudioContextType({latencyHint:'interactive'}) : null;
+const effects = new Map();
+for (const action of ['click', 'minimize', 'maximize', 'close']) {
+  const url = `assets/audio/${action}.wav`;
+  const audio = new Audio(url);
+  audio.preload = 'auto';
+  audio.volume = .45;
+  const effect = { audio, buffer:null };
+  effects.set(action, effect);
+  if (audioContext) {
+    fetch(url).then(response => response.arrayBuffer())
+      .then(bytes => audioContext.decodeAudioData(bytes))
+      .then(buffer => { effect.buffer = buffer; })
+      .catch(() => {});
+  }
+}
 function playTap(action = 'click') {
   if (!soundOn) return;
-  if (!clickSounds.has(action)) {
-    const sound = new Audio(`assets/audio/${action}.wav`);
-    sound.volume = .45;
-    clickSounds.set(action,sound);
+  const {audio, buffer} = effects.get(action);
+  if (audioContext && audioContext.state !== 'running') void audioContext.resume().catch(() => {});
+  if (buffer && audioContext?.state !== 'closed') {
+    const source = audioContext.createBufferSource();
+    const volume = audioContext.createGain();
+    source.buffer = buffer;
+    volume.gain.value = .45;
+    source.connect(volume).connect(audioContext.destination);
+    source.onended = () => { source.disconnect(); volume.disconnect(); };
+    source.start();
+  } else {
+    audio.currentTime = 0;
+    void audio.play().catch(() => {});
   }
-  const sound = clickSounds.get(action);
-  sound.currentTime = 0;
-  void sound.play().catch(() => {});
+}
+function playPress(target) {
+  if (target.closest('#sound')) return;
+  const control = target.closest('[data-control]');
+  const task = target.closest('[data-task]');
+  if (control) playTap(control.dataset.control);
+  else if (task && windows.get(task.dataset.task) === active) playTap('minimize');
+  else if (target === desktop || target.closest('button, a, summary')) playTap();
+}
+
+const selectionBox = desktop.querySelector('.desktop-selection');
+const desktopIcons = [...launchers.querySelectorAll('.launcher')];
+let selection;
+function clearSelection() {
+  for (const entry of desktopIcons) entry.classList.remove('is-selected');
+}
+desktop.addEventListener('pointerdown', event => {
+  if (event.target !== desktop || event.button !== 0 || event.pointerType !== 'mouse') return;
+  clearSelection();
+  const bounds = desktop.getBoundingClientRect();
+  selection = {id:event.pointerId, x:event.clientX - bounds.left, y:event.clientY - bounds.top};
+  desktop.setPointerCapture(event.pointerId);
+});
+desktop.addEventListener('pointermove', event => {
+  if (selection?.id !== event.pointerId) return;
+  const bounds = desktop.getBoundingClientRect();
+  const x = Math.max(0, Math.min(bounds.width, event.clientX - bounds.left));
+  const y = Math.max(0, Math.min(bounds.height, event.clientY - bounds.top));
+  if (selectionBox.hidden && Math.hypot(x - selection.x, y - selection.y) < 4) return;
+  const left = Math.min(x, selection.x);
+  const top = Math.min(y, selection.y);
+  const right = Math.max(x, selection.x);
+  const bottom = Math.max(y, selection.y);
+  Object.assign(selectionBox.style, {
+    left:left + 'px', top:top + 'px', width:(right - left) + 'px', height:(bottom - top) + 'px'
+  });
+  selectionBox.hidden = false;
+  for (const entry of desktopIcons) {
+    const box = entry.getBoundingClientRect();
+    entry.classList.toggle('is-selected', box.right > bounds.left + left &&
+      box.left < bounds.left + right && box.bottom > bounds.top + top && box.top < bounds.top + bottom);
+  }
+});
+for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  desktop.addEventListener(type, event => {
+    if (selection?.id !== event.pointerId) return;
+    selection = null;
+    selectionBox.hidden = true;
+    if (type === 'pointercancel') clearSelection();
+  });
 }
 document.querySelector('#sound').onclick = event => {
   soundOn = !soundOn;
@@ -240,47 +316,38 @@ document.querySelector('#sound').onclick = event => {
   playTap();
 };
 document.addEventListener('pointerdown', event => {
+  if (event.button === 0) playPress(event.target);
   const el = event.target.closest('[data-window]');
   if (el && windows.get(el.dataset.window) !== active) {
     focusWindow(windows.get(el.dataset.window));
     syncLink();
   }
   if (!event.target.closest('#start, #start-menu')) setStart(false);
-  document.querySelectorAll('.window-menu details[open]').forEach(menu => {
-    if (!menu.contains(event.target)) menu.open = false;
-  });
 });
 document.addEventListener('click', async event => {
+  if (event.detail === 0 && event.target !== desktop) playPress(event.target);
   const launch = event.target.closest('[data-open]');
   const control = event.target.closest('[data-control]');
   const task = event.target.closest('[data-task]');
-  if (launch) { setStart(false); openWindow(launch.dataset.open,launch); playTap(); }
-  const home = event.target.closest('[data-home]');
-  if (home) { openWindow('welcome',home); playTap(); }
+  if (launch) { setStart(false); openWindow(launch.dataset.open,launch); }
   if (task) {
     const state = windows.get(task.dataset.task);
     const minimize = state === active;
     if (minimize) closeWindow(state,'minimized');
     else openWindow(state.id,task);
     tasks.querySelector(`[data-task="${state.id}"]`)?.focus();
-    playTap(minimize ? 'minimize' : 'click');
   }
   if (control) {
     const state = windows.get(control.closest('[data-window]').dataset.window);
     if (control.dataset.control === 'maximize') maximize(state);
     else closeWindow(state,control.dataset.control === 'close' ? 'closed' : 'minimized');
-    playTap(control.dataset.control);
   }
-  const menu = event.target.closest('.window-menu details');
-  if (menu && event.target.closest('button')) menu.open = false;
   const viewToggle = event.target.closest('[data-view-toggle]');
   if (viewToggle) {
     const list = viewToggle.closest('.file-explorer').classList.toggle('list-view');
     viewToggle.setAttribute('aria-pressed',String(list));
     viewToggle.textContent = list ? 'Icons' : 'List';
-    playTap();
   }
-  if (event.target.closest('#start, .desktop a, .window-menu summary')) playTap();
   if (event.target.closest('[data-copy]')) {
     const status = document.querySelector('.copy-status');
     try { await navigator.clipboard.writeText('kjchung007@gmail.com'); status.textContent = 'Email copied.'; }
@@ -301,10 +368,42 @@ window.addEventListener('resize', () => {
     if (el.offsetTop + el.offsetHeight > desktop.clientHeight) el.style.top = Math.max(0,desktop.clientHeight-el.offsetHeight-6)+'px';
   }
 });
-const timeFormat = new Intl.DateTimeFormat('en-MY',{timeZone:'Asia/Kuala_Lumpur',hour:'numeric',minute:'2-digit',hour12:true});
-const updateTime = () => { document.querySelector('#clock').textContent = timeFormat.format(new Date()); };
+const clock = document.querySelector('#clock');
+const calendarDate = document.querySelector('#date');
+const timeFormat = new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false});
+const dateFormat = new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'2-digit',year:'numeric'});
+function updateTime() {
+  const now = new Date();
+  const localTime = timeFormat.format(now);
+  const localDate = dateFormat.format(now);
+  clock.textContent = clock.dateTime = localTime;
+  calendarDate.textContent = localDate;
+  calendarDate.dateTime = localDate.split('/').reverse().join('-');
+  const hour = now.getHours();
+  if (hour < 5 || hour >= 20) desktop.dataset.scene = 'night';
+  else if (hour < 8) desktop.dataset.scene = 'dawn';
+  else if (hour < 17) desktop.dataset.scene = 'day';
+  else desktop.dataset.scene = 'dusk';
+}
 updateTime();
 setInterval(updateTime,15000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) updateTime(); });
+window.addEventListener('focus', updateTime);
+
+const batteryIcon = document.querySelector('#battery');
+navigator.getBattery?.().then(battery => {
+  function updateBattery() {
+    const level = Math.round(battery.level * 100);
+    const label = `Battery ${level}%${battery.charging ? ', charging' : ''}`;
+    batteryIcon.style.setProperty('--charge', level + '%');
+    batteryIcon.dataset.charging = String(battery.charging);
+    batteryIcon.title = label;
+    batteryIcon.setAttribute('aria-label', label);
+  }
+  updateBattery();
+  battery.addEventListener('levelchange', updateBattery);
+  battery.addEventListener('chargingchange', updateBattery);
+}).catch(() => {});
 
 const pet = document.querySelector('.desktop-pet');
 const speech = pet.querySelector('.speech');
@@ -374,7 +473,6 @@ pet.onclick = () => {
   if (suppressClick) return;
   wake();
   say('Hi there!');
-  playTap();
 };
 for (const type of ['pointerdown','pointermove','keydown','touchstart']) document.addEventListener(type,wake,{passive:true});
 setInterval(() => {

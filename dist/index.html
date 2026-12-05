@@ -5,47 +5,40 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Chung Kai Jian’s developer portfolio. Explore selected web and mobile projects from a retro Sandakan desktop.">
 <title>KJ OS · Kai Jian’s portfolio</title>
-<link rel="stylesheet" href="desktop.css?v=music-library">
-<script src="desktop.js?v=music-library" type="module"></script>
+<link rel="stylesheet" href="desktop.css?v=desktop-os">
+<script src="desktop.js?v=desktop-os" type="module"></script>
 </head>
 <body>
 <a class="skip-link" href="#welcome-heading">Skip to introduction</a>
 <header class="menu-bar">
   <button data-open="welcome" class="wordmark"><span class="pixel-icon" data-icon="penguin"></span>KJ OS</button>
-  <button id="sound" aria-label="Desktop sound effects" aria-pressed="true" title="Turn sound off" type="button"><span class="pixel-icon" data-icon="speaker" aria-hidden="true"></span></button>
 </header>
 <main id="desktop" class="desktop" aria-label="KJ OS desktop">
+  <div class="desktop-selection" aria-hidden="true" hidden></div>
   <nav class="launchers" aria-label="Desktop apps"></nav>
   <aside class="sticky" aria-hidden="true">Open a folder.<br>Have a look around.</aside>
   <button class="desktop-pet" aria-label="Penguin. Drag to move, or press Enter to say hello" data-pose="idle"><span class="pet-sprite" aria-hidden="true"></span><span class="speech" hidden></span></button>
   <section class="window welcome" id="window-welcome" data-window="welcome" aria-labelledby="welcome-title">
     <header class="title-bar"><span id="welcome-title">Welcome to KJ OS</span><div class="window-controls"></div></header>
-    <nav class="window-menu" aria-label="Welcome menus">
-      <details><summary>File</summary><div><button data-open="projects">Open Projects</button><button data-open="resume">Open résumé</button></div></details>
-      <details><summary>View</summary><div><button data-control="maximize" aria-label="Toggle welcome window size">Toggle window size</button></div></details>
-      <details><summary>Help</summary><div><button data-open="about">About Kai Jian</button><button data-open="contact">Contact</button></div></details>
-    </nav>
     <div class="window-body welcome-body">
       <div class="intro">
         <p class="eyebrow">CHUNG KAI JIAN / DEVELOPER</p>
         <h1 id="welcome-heading" tabindex="-1">Small ideas.<br>Useful things.</h1>
         <p>I build friendly web and mobile experiences.</p>
-        <div class="actions"><button class="classic primary" data-open="projects">Explore projects</button><button class="classic" data-open="about">About me</button></div>
       </div>
       <img class="welcome-pet" src="assets/desktop-welcome.png" alt="Pixel penguin with a cup of coffee on a windowsill">
     </div>
   </section>
-  <section class="mobile-feature" aria-label="Featured project">
-    <button class="classic" data-open="look"><img class="pixel-icon project-logo" src="assets/look-logo.png" alt=""><strong>Featured · Look</strong></button>
-  </section>
 </main>
 <footer class="taskbar">
-  <button id="start" class="classic" aria-expanded="false" aria-controls="start-menu"><span class="pixel-icon" data-icon="penguin"></span>Start</button>
+  <button id="start" class="classic" aria-label="Start" aria-expanded="false" aria-controls="start-menu"><span class="pixel-icon" data-icon="penguin" aria-hidden="true"></span><span class="task-label">Start</span></button>
   <nav id="start-menu" class="start-menu" aria-label="Start menu" hidden></nav>
   <div id="tasks" aria-label="Open windows"></div>
-  <nav class="mobile-dock" aria-label="Quick access"><button data-home>Home</button><button data-open="projects">Projects</button><button data-open="contact">Contact</button></nav>
-  <a class="tray-github" href="https://github.com/kjchung007" target="_blank" rel="noopener">GitHub</a>
-  <time id="clock" aria-label="Malaysia time"></time>
+  <div class="system-tray" role="group" aria-label="System tray">
+    <button id="sound" aria-label="Desktop sound effects" aria-pressed="true" title="Turn sound off" type="button"><span class="pixel-icon" data-icon="speaker" aria-hidden="true"></span></button>
+    <span id="battery" role="img" aria-label="Battery status unavailable" title="Battery status unavailable"><span class="battery-cell" aria-hidden="true"></span><span class="battery-charge" aria-hidden="true">ϟ</span></span>
+    <div class="tray-clock" aria-label="Local time and date"><time id="clock"></time><time id="date"></time></div>
+  </div>
 </footer>
 <noscript><p>Enable JavaScript to open the portfolio apps.</p></noscript>
 </body>

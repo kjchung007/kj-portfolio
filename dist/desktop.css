@@ -14,12 +14,15 @@ button { cursor:pointer }
 .skip-link:focus { transform:none }
 .menu-bar,.taskbar { display:flex; align-items:center; gap:8px; padding:4px 12px; background:var(--shell); position:relative; z-index:1000 }
 .menu-bar { background:var(--cream); border-bottom:2px solid var(--ink) }
-.menu-bar nav,.mobile-dock { display:flex; gap:4px }
-.menu-bar button,.window-menu button,.mobile-dock button { border:0; background:none; padding:4px 9px }
-.menu-bar button:hover,.window-menu button:hover { background:#eadfbe }
+.menu-bar button { border:0; background:none; padding:4px 9px }
+.menu-bar button:hover { background:#eadfbe }
 .wordmark { display:flex; align-items:center; gap:8px; font-weight:bold!important; border-right:1px solid var(--shade)!important }
 .location { margin-left:auto; font: bold .78rem 'Courier New', monospace }
-.desktop { position:relative; overflow:hidden; isolation:isolate; background:#a2e7d4 url('assets/desktop-sandakan.png') center bottom/cover no-repeat }
+.desktop { position:relative; overflow:hidden; isolation:isolate; background:var(--sky,#a2e7d4) var(--wallpaper,url('assets/desktop-sandakan.png')) center bottom/cover no-repeat; user-select:none }
+.desktop[data-scene=dawn] { --sky:#c891a5; --wallpaper:url('assets/desktop-sandakan-dawn.png') }
+.desktop[data-scene=dusk] { --sky:#a183ae; --wallpaper:url('assets/desktop-sandakan-dusk.png') }
+.desktop[data-scene=night] { --sky:#07132e; --wallpaper:url('assets/desktop-sandakan-night.png') }
+.desktop-selection { position:absolute; z-index:1; pointer-events:none; border:1px solid #74c3ff; background:#268eff38 }
 .launchers { position:absolute; top:3%; left:12px; width:103px; display:grid; gap:clamp(6px,1.6vh,20px) }
 .launcher { display:grid; justify-items:center; gap:3px; text-align:center; padding:3px; background:none; border:1px solid transparent; text-decoration:none }
 .launcher:hover,.launcher:focus-visible { background:#fff6e180; border-color:var(--green) }
@@ -42,10 +45,9 @@ button { cursor:pointer }
 .classic:active,.taskbar button[aria-pressed=true] { box-shadow:inset 2px 2px var(--shade),inset -2px -2px #fff9ef; background:#efe8ce }
 .window-controls button { width:26px; min-height:25px; padding:1px; color:#172820; line-height:1 }
 .window-controls [data-control=close]:hover { background:var(--coral) }
-.window-menu { padding:2px 5px; background:var(--shell); font-size:.85rem }
 .window-body { overflow:auto; overscroll-behavior:contain; padding:24px; background:var(--cream); border:1px solid var(--ink); box-shadow:inset 1px 1px #a79f89; flex:1 }
-.window-body { min-height:0 }
-.title-bar,.window-menu { flex-shrink:0 }
+.window-body { min-height:0; user-select:text }
+.title-bar { flex-shrink:0 }
 .welcome-body { display:grid; grid-template-columns: minmax(0,1fr) minmax(100px,28%); gap:16px; align-items:center; padding:clamp(18px,3.2vw,52px) }
 .welcome-pet { max-width:250px; justify-self:center }
 .eyebrow,.status-bar,.mono { font:bold .82rem 'Courier New',monospace }
@@ -63,10 +65,19 @@ p,li { line-height:1.55 }
 .status-bar { padding:6px 8px 3px; color:#35463a }
 .taskbar { border-top:2px solid #fff8e7; box-shadow:0 -1px var(--ink) }
 #start,.start-menu button,.start-menu a { display:flex; align-items:center; gap:7px; text-decoration:none }
-#tasks { display:flex; gap:5px; overflow:auto; flex:1 }
-#tasks button { flex:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:180px; font-size:.82rem; padding:7px 10px }
-#clock { font: bold .83rem 'Courier New',monospace; border-left:1px solid #889081; padding-left:8px; white-space:nowrap }
-.tray-github { margin-left:auto; font-size:.85rem }
+#tasks { display:flex; gap:5px; overflow:auto; flex:1; padding:3px; scrollbar-width:none }
+#tasks button { position:relative; display:flex; align-items:center; gap:6px; flex:none; min-height:32px; max-width:180px; font-size:.82rem; padding:5px 9px }
+#tasks .task-label { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#tasks button[data-state=minimized] .pixel-icon { opacity:.65 }
+#tasks button[data-state=minimized]::after { content:''; position:absolute; bottom:3px; left:9px; width:18px; height:2px; background:var(--shade) }
+.system-tray { display:flex; flex:none; align-items:center; gap:8px; min-height:34px; border-left:1px solid #889081; padding-left:8px }
+.tray-clock { display:grid; text-align:right; font: .78rem/1.1 Tahoma,Verdana,sans-serif; font-variant-numeric:tabular-nums; white-space:nowrap }
+#clock { font-weight:bold }
+#battery { position:relative; display:block; width:21px; height:12px; padding:2px; margin-right:2px; border:1px solid currentColor; border-radius:2px }
+#battery::after { position:absolute; content:''; width:2px; height:6px; top:2px; right:-3px; border-radius:0 1px 1px 0; background:currentColor }
+.battery-cell { display:block; width:var(--charge,0%); height:100%; background:#247a45 }
+.battery-charge { display:none; position:absolute; inset:-5px 0 0; text-align:center; color:#10291d; text-shadow:1px 0 #fff9e9,-1px 0 #fff9e9; font:bold 15px Tahoma,sans-serif }
+#battery[data-charging=true] .battery-charge { display:block }
 .start-menu { position:absolute; bottom:100%; left:8px; display:grid; min-width:175px; background:var(--shell); padding:4px; gap:2px; border:2px solid var(--ink); box-shadow:3px 3px #173e35 }
 .start-menu button,.start-menu a { text-align:left }
 .project-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:9px; margin-top:16px }
@@ -78,7 +89,6 @@ p,li { line-height:1.55 }
 .window-body summary { cursor:pointer }
 .window-body table { border-collapse:collapse; width:100% }
 .window-body td,.window-body th { text-align:left; padding:4px 8px; border-bottom:1px solid #bbbfae }
-.mobile-dock,.mobile-feature { display:none }
 @media (min-width:701px) and (max-height:620px) {
   .launchers { gap:2px }
   .launcher .pixel-icon { width:29px; height:29px }
@@ -93,35 +103,35 @@ p,li { line-height:1.55 }
 @media (max-width:700px) {
   body { grid-template-rows:44px minmax(0,1fr) 52px }
   .menu-bar { padding:4px 8px }
-  .menu-bar nav,.location,.sticky,.desktop-pet,#start,#tasks,.tray-github,#clock { display:none }
-  #sound { margin-left:auto }
+  .sticky,.desktop-pet { display:none }
   .desktop { overflow:auto; background-position:right bottom; display:flex; flex-direction:column; gap:16px; padding:14px }
   .launchers { position:static; order:2; width:auto; grid-template-columns:repeat(3,1fr); gap:12px 4px }
   .launcher { min-height:77px }
   .launcher .pixel-icon { width:44px; height:44px }
   .window.welcome { position:relative; inset:auto!important; width:100%!important; order:1; max-height:none }
-  .welcome .window-controls,.welcome .window-menu,.welcome .status-bar { display:none }
+  .welcome .window-controls,.welcome .status-bar { display:none }
   .welcome-body { grid-template-columns:minmax(0,1fr) 77px; padding:14px; gap:6px }
   .welcome-body h1 { font-size:clamp(1.85rem,8vw,2.7rem) }
   .welcome-body p { font-size:.9rem }
   .welcome-body .eyebrow { font-size:.68rem; margin-bottom:8px }
   .welcome-body .actions { margin-top:10px }
   .welcome-body .actions button { padding:7px 9px; font-size:.79rem }
-  .mobile-feature { display:block; order:3; margin-bottom:70px }
-  .mobile-feature button { display:flex; align-items:center; gap:12px; text-align:left; background:var(--cream); width:100%; min-height:58px }
-  .mobile-feature .pixel-icon { width:34px;height:34px }
   .window:not(.welcome) { position:fixed; inset:49px 6px 57px!important; width:auto!important; height:auto!important; max-height:none; z-index:40!important }
   .window:not(.welcome):not(.active) { display:none }
   .window:not(.welcome) .window-body { padding:17px }
   .title-bar { cursor:default; touch-action:auto }
-  .window-controls [data-control=maximize],.window-controls [data-control=minimize] { display:none }
+  .window-controls [data-control=maximize] { display:none }
   .window-controls button { width:38px; height:34px }
-  .mobile-dock { display:flex; width:100%; justify-content:space-around }
+  .taskbar { padding-inline:6px; gap:3px }
+  .taskbar .task-label { display:none }
+  #start,#tasks button { padding-inline:7px; min-height:34px }
+  .system-tray { gap:5px; padding-left:4px }
 }
 
 .menu-bar { justify-content:space-between }
-#sound { width:36px; height:32px; display:grid; place-items:center; padding:0 }
-#sound .pixel-icon { width:29px; height:29px }
+#sound,#sound[aria-pressed=true] { width:30px; height:29px; display:grid; place-items:center; padding:0; border:0; background:transparent; box-shadow:none }
+#sound:hover { background:#fff0c7 }
+#sound .pixel-icon { width:23px; height:23px }
 .pixel-icon { background:url('assets/desktop-icons.png') no-repeat; background-size:400% 300%; image-rendering:pixelated }
 [data-icon=penguin] { background-position:0 0 }
 [data-icon=folder] { background-position:33.333% 0 }
@@ -135,24 +145,31 @@ p,li { line-height:1.55 }
 [data-icon=yarn] { background-position:66.667% 100% }
 [data-icon=desktop] { background-position:100% 100% }
 .project-logo { background:none; object-fit:contain; image-rendering:auto }
+.github-mark { background:#fff9e9; border:1px solid #22372d; border-radius:50%; padding:4px; object-fit:contain; image-rendering:auto }
 .launcher { gap:0; border:0 }
 .launcher span:last-child { background:none; border:0; white-space:nowrap; font:bold .88rem Tahoma,Verdana,sans-serif }
 .launcher:hover,.launcher:focus-visible { background:none; border:0 }
+.launcher.is-selected { background:#66b6f460; box-shadow:inset 0 0 0 1px #8bd0ff }
+.desktop[data-scene=night] .launcher { color:#fff9eb; text-shadow:1px 1px #07132e }
+.desktop[data-scene=night] .launcher .pixel-icon { filter:drop-shadow(0 0 1px #e5f6ff) }
+#window-resume { height:min(790px,calc(100% - 12px)) }
+#window-resume .window-body { padding:0; background:#e0ded5 }
+.pdf-toolbar { position:sticky; top:0; z-index:1; display:flex; justify-content:flex-end; padding:6px; background:var(--shell); border-bottom:1px solid var(--shade) }
+.pdf-toolbar a { text-decoration:none; padding:5px 9px; font-size:.82rem }
+.pdf-preview { padding:8px }
+.pdf-preview img { display:block; width:100%; max-width:928px; height:auto; margin-inline:auto; box-shadow:0 1px 4px #0003 }
+@media (max-width:700px) {
+  #window-resume .window-body { padding:0 }
+}
 .launcher:active .pixel-icon,.explorer-file:active .pixel-icon { transform:translateY(1px) scale(.96) }
 .welcome-body { background:#f1ede4; grid-template-columns:minmax(0,1fr) minmax(110px,34%); padding-right:0; padding-bottom:0; overflow-x:hidden; overflow-y:auto }
 .welcome-body .intro { padding-bottom:clamp(22px,3.2vw,52px); z-index:1 }
 .welcome-pet { width:116%; max-width:none; align-self:end; justify-self:end; margin-right:-3%; margin-bottom:-4%; }
-.window-menu { display:flex; gap:12px; position:relative; z-index:2; padding-left:9px }
-.window-menu details { position:relative; margin:0 }
-.window-menu summary { list-style:none; cursor:pointer; padding:3px 6px }
-.window-menu summary::-webkit-details-marker { display:none }
-.window-menu details > div { position:absolute; display:grid; min-width:150px; white-space:nowrap; background:var(--cream); border:1px solid; box-shadow:3px 3px #163e3380 }
-.window-menu details button,.window-menu details a { text-align:left; display:block; padding:8px; font-size:.83rem; text-decoration:none }
-.window-menu details a:hover { background:#eadfbe }
 .sticky { font: bold 1rem Tahoma,sans-serif; top:8%; z-index:0; bottom:auto; box-shadow:5px 5px #163e3380 }
 .sticky::before { content:''; position:absolute; width:14px; height:13px; background:var(--coral); border:2px solid var(--ink); top:-9px; left:48%; transform:rotate(20deg); box-shadow:2px 3px #163e3380 }
 .desktop-pet { right:15%; bottom:0; width:76px; height:82px; z-index:0; touch-action:none; cursor:grab }
-.launchers { z-index:1 }
+.launchers { z-index:1; pointer-events:none }
+.launcher { pointer-events:auto }
 .pet-sprite { display:block; width:100%; height:100%; background:url('assets/desktop-pet-poses.png') 2.4% 43% / 417.7% 129.3% no-repeat; image-rendering:pixelated; transform-origin:50% 100%; pointer-events:none }
 .desktop-pet[data-pose=drag] { cursor:grabbing }
 .desktop.holding-penguin,.desktop.holding-penguin * { cursor:grabbing!important; user-select:none }
@@ -171,11 +188,6 @@ p,li { line-height:1.55 }
 .explorer-toolbar .classic { padding:5px 10px }
 .address { flex:1; display:flex; align-items:center; gap:8px; font-size:.83rem }
 .address strong { flex:1; background:#fffdf6; border:1px inset var(--shade); padding:5px }
-.explorer-main { min-height:247px; display:grid; grid-template-columns:155px minmax(0,1fr) }
-.explorer-sidebar { background:#e5e7d7; padding:12px 7px; display:grid; align-content:start; gap:3px; border-right:1px solid #a7ad9e }
-.explorer-sidebar strong { padding:4px 6px; font-size:.8rem }
-.explorer-sidebar :is(button,a) { text-align:left; border:0; background:none; padding:5px 6px; text-decoration:none; font-size:.82rem }
-.explorer-sidebar [aria-current],.explorer-sidebar :is(button,a):hover { background:#d0dbbf }
 .explorer-files { align-content:start; padding:16px 12px; display:grid; grid-template-columns:repeat(auto-fill,minmax(125px,1fr)); gap:12px }
 .explorer-file { border:0; background:none; padding:6px 2px; display:grid; justify-items:center; gap:4px; text-align:center }
 .explorer-file .pixel-icon { width:64px; height:64px }
@@ -192,8 +204,6 @@ p,li { line-height:1.55 }
   .welcome-pet { width:110%; }
   .welcome-body { padding-right:0; }
   .welcome-body .intro { padding-bottom:0 }
-  .explorer-main { grid-template-columns:1fr; }
-  .explorer-sidebar { display:none; }
   .explorer-files { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .address > span { display:none }
 }
