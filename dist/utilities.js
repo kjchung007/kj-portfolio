@@ -17,6 +17,10 @@ export const utilityMarkup = {
       <span id="note-shortcut">Ctrl/⌘ + Enter to save</span><span role="status">Saved in this browser</span>
     </div>
   </form>
+  <div class="mobile-note-overview">
+    <div class="mobile-note-list" aria-label="Pinned notes"></div>
+    <button class="mobile-new-note" type="button"><span aria-hidden="true">+</span> New note</button>
+  </div>
   <details class="feedback-section">
     <summary>Send private feedback to Kai Jian</summary>
     <form class="utility-form feedback-form">
@@ -52,6 +56,22 @@ function connectNotepad(el) {
   const status = editor.querySelector('[role=status]');
   const caret = editor.querySelector('[data-caret]');
   const count = editor.querySelector('[data-note-count]');
+  const noteList = el.querySelector('.mobile-note-list');
+  onStickiesChanged(notes => {
+    noteList.replaceChildren(...visibleNotes(notes).map(note => {
+      const card = document.createElement('article');
+      card.className = 'mobile-note';
+      const title = document.createElement('strong');
+      const body = document.createElement('small');
+      fillNotePreview(title, body, note);
+      card.append(title, body);
+      return card;
+    }));
+  });
+  el.querySelector('.mobile-new-note').addEventListener('click', () => {
+    el.classList.add('mobile-note-editing');
+    field.focus();
+  });
   try { field.value = localStorage.getItem(noteKey) ?? ''; }
   catch { status.textContent = 'Saved notes are unavailable in this browser.'; }
 
@@ -161,14 +181,27 @@ function onStickiesChanged(render) {
   refresh();
 }
 
+function visibleNotes(notes) {
+  const pinned = notes.filter(note => !note.deletedAt);
+  return pinned.length ? pinned : [{text:'Currently tinkering\nAI tools, apps & everyday ideas.'}];
+}
+
+function fillNotePreview(title, body, note) {
+  const [first, ...rest] = note.text.split('\n');
+  title.textContent = rest.length ? first : 'Sticky note';
+  body.textContent = rest.length ? rest.join('\n') : note.text;
+}
+
 export function connectStickyNotes(desktop) {
   const board = desktop.querySelector('.pinned-notes');
   const placed = desktop.querySelector('.placed-notes');
   const sample = desktop.querySelector('.sticky-sample');
+  const widget = desktop.querySelector('.mobile-note');
   const bin = desktop.querySelector('.launcher[data-open=bin]');
   let draggedNote;
 
   onStickiesChanged(notes => {
+    fillNotePreview(widget.querySelector('strong'),widget.querySelector('small'),visibleNotes(notes).at(-1));
     const pinned = notes.filter(note => !note.deletedAt);
     sample.hidden = pinned.length > 0;
     board.replaceChildren();
@@ -177,11 +210,9 @@ export function connectStickyNotes(desktop) {
       const card = document.createElement('article');
       card.className = 'sticky-card';
       card.dataset.note = note.id;
-      const [first, ...rest] = note.text.split('\n');
       const title = document.createElement('strong');
-      title.textContent = rest.length ? first : 'Sticky note';
       const body = document.createElement('p');
-      body.textContent = rest.length ? rest.join('\n') : note.text;
+      fillNotePreview(title, body, note);
       card.append(title, body);
       if (note.position) {
         card.style.setProperty('--note-x', note.position.x + '%');

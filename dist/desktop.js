@@ -1,8 +1,9 @@
 const desktop = document.querySelector('#desktop');
 import { musicMarkup, connectMusic } from './music.js';
-import { utilityMarkup, connectUtility, connectStickyNotes } from './utilities.js?v=project-browser';
+import { utilityMarkup, connectUtility, connectStickyNotes } from './utilities.js?v=phone-home';
 import { connectPet } from './pet.js?v=penguin-simple';
 import { connectDesktopIconDragging } from './desktop-drag.js';
+import { connectMobileHome } from './mobile-home.js?v=phone-home';
 import { connectWallpaper } from './wallpaper.js?v=living-desktop';
 import { projectStory } from './project-story.js?v=illustrated-projects';
 const tasks = document.querySelector('#tasks');
@@ -11,6 +12,8 @@ const startMenu = document.querySelector('#start-menu');
 const mobile = matchMedia('(max-width: 700px)');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const launchers = document.querySelector('.launchers');
+const mobileHome = document.querySelector('.mobile-home');
+const mobileDock = document.querySelector('.mobile-dock');
 const github = 'https://github.com/kjchung007';
 const resume = 'assets/Chung-Kai-Jian-Resume.pdf';
 
@@ -85,6 +88,7 @@ launchers.innerHTML = appLinks('launcher') +
 startMenu.innerHTML = appLinks('start-item');
 connectStickyNotes(desktop);
 connectDesktopIconDragging(desktop, launchers, mobile);
+connectMobileHome({mobile, projects, icon, github, desktop, reducedMotion});
 function setStart(open) {
   startMenu.hidden = !open;
   start.setAttribute('aria-expanded', String(open));
@@ -149,6 +153,9 @@ function register(id, el) {
   const definition = definitions.get(id);
   const title = el.querySelector('.title-bar > span');
   title.insertAdjacentHTML('afterbegin', icon(definition.art));
+  if (id === 'notepad') {
+    title.innerHTML = icon(definition.art) + '<span class="desktop-note-title">Notepad</span><span class="mobile-note-title">Notes</span>';
+  }
   const project = projectById.get(id);
   const launch = project ? `<a class="window-external" href="${project.url}" target="_blank" rel="noopener" aria-label="Open ${project.name} in a new browser tab" title="Open in a new browser tab">↗</a>` : '';
   el.querySelector('.window-controls').innerHTML = launch + controls.map(([action,label,symbol]) =>
@@ -218,6 +225,11 @@ function showActive(state) {
   active = state;
   const mobileProjectOpen = mobile.matches && Boolean(state && state.id !== 'welcome');
   launchers.inert = mobileProjectOpen;
+  mobileHome.inert = mobileProjectOpen;
+  mobileDock.inert = mobileProjectOpen;
+  document.body.classList.toggle('mobile-app-open', mobileProjectOpen);
+  document.body.classList.toggle('mobile-projects-open', mobileProjectOpen && state.id === 'projects');
+  document.body.classList.toggle('mobile-project-detail-open', mobileProjectOpen && projectById.has(state.id));
   for (const entry of windows.values()) {
     const visible = entry.minimising || (entry.status === 'open' && (!mobile.matches || entry.id === 'welcome' || entry === state));
     entry.el.hidden = !visible;
@@ -269,6 +281,7 @@ function closeWindow(state, status, restoreFocus = true) {
   stopMotion(state);
   state.minimising = Boolean(to && canAnimate(from, to));
   state.status = status;
+  if (state.id === 'notepad') state.el.classList.remove('mobile-note-editing');
   state.el.querySelector('video')?.pause();
   if (status === 'closed') {
     for (const frame of state.el.querySelectorAll('iframe[data-site]')) frame.removeAttribute('src');
@@ -278,7 +291,8 @@ function closeWindow(state, status, restoreFocus = true) {
   else showActive(null);
   if (restoreFocus) {
     if (state.opener?.isConnected && state.opener.getClientRects().length && !state.opener.closest('[inert]')) state.opener.focus();
-    else if (next) next.el.focus();
+    else if (next && (!mobile.matches || next.id !== 'welcome')) next.el.focus();
+    else if (mobile.matches) document.querySelector('.mobile-home-button').focus({preventScroll:true});
     else start.focus();
   }
   if (state.minimising) animateMotion(state, from, to, 'minimize');
@@ -334,18 +348,38 @@ function animateMotion(state, from, to, mode) {
 function setupDrag(state) {
   const bar = state.el.querySelector('.title-bar');
   let drag;
+  let sheetDrag;
   bar.addEventListener('pointerdown', event => {
-    if (event.button !== 0 || event.target.closest('button, a') || mobile.matches || state.el.classList.contains('maximized')) return;
+    if (event.button !== 0 || event.target.closest('button, a')) return;
+    if (mobile.matches) {
+      if (state.id === 'welcome' || state.id === 'projects') return;
+      sheetDrag = {id:event.pointerId, y:event.clientY, distance:0};
+      bar.setPointerCapture(event.pointerId);
+      return;
+    }
+    if (state.el.classList.contains('maximized')) return;
     drag = { x:event.clientX-state.el.offsetLeft, y:event.clientY-state.el.offsetTop };
     bar.setPointerCapture(event.pointerId);
   });
   bar.addEventListener('pointermove', event => {
+    if (sheetDrag?.id === event.pointerId) {
+      sheetDrag.distance = Math.max(0,event.clientY-sheetDrag.y);
+      if (!reducedMotion.matches) state.el.style.translate = '0 ' + sheetDrag.distance + 'px';
+      return;
+    }
     if (!drag) return;
     state.el.classList.add('window-moving');
     state.el.style.left = Math.max(0,Math.min(desktop.clientWidth-state.el.offsetWidth,event.clientX-drag.x)) + 'px';
     state.el.style.top = Math.max(0,Math.min(desktop.clientHeight-state.el.offsetHeight,event.clientY-drag.y)) + 'px';
   });
+  bar.addEventListener('pointerup', event => {
+    if (sheetDrag?.id === event.pointerId && sheetDrag.distance >= 75 && mobile.matches) {
+      closeWindow(state,'closed');
+    }
+  });
   bar.addEventListener('lostpointercapture', () => {
+    sheetDrag = null;
+    state.el.style.removeProperty('translate');
     drag = null;
     state.el.classList.remove('window-moving');
   });
@@ -569,8 +603,10 @@ document.addEventListener('click', async event => {
     event.timeStamp - lastEnter.time < 120;
   if (event.detail === 0 && event.target !== desktop && !submitFromEditor) playPress(event.target);
   const launch = event.target.closest('[data-open]');
+  const home = event.target.closest('[data-mobile-home]');
   const control = event.target.closest('[data-control]');
   const task = event.target.closest('[data-task]');
+  if (home && mobile.matches) openWindow('welcome',null);
   if (launch) { setStart(false); openWindow(launch.dataset.open,launch); }
   if (task) {
     const state = windows.get(task.dataset.task);
