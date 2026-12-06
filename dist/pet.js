@@ -1,3 +1,5 @@
+import { portfolioOverview, showAnswerBullets, showPortfolioOverview, splitAnswer } from './pet-replies.js?v=penguin-projects';
+
 const desktopLines = [
   ['Hiring in Sabah?\nTry Croc on Tree.', 'croc-on-tree'],
   ['Make your own lo-fi in Lofee.', 'lofee'],
@@ -40,6 +42,8 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow) {
   const input = form.elements.question;
   const send = form.querySelector('[type="submit"]');
   const answer = chat.querySelector('.pet-answer');
+  const details = chat.querySelector('.pet-details');
+  const actions = chat.querySelector('.pet-reply-actions');
   const landingLine = chat.querySelector('.pet-landing-line');
   const thinkingDots = chat.querySelector('.pet-thinking-dots');
   const announcement = desktop.querySelector('.pet-announcement');
@@ -180,12 +184,20 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow) {
     replyState = state;
     bubble.dataset.reply = state;
     thinkingDots.hidden = state !== 'thinking';
-    answer.textContent = message;
+    const {summary, bullets} = state === 'answer' ? splitAnswer(message) : {summary:message};
+    answer.hidden = !summary;
+    answer.textContent = summary;
+    details.hidden = true;
+    actions.hidden = true;
+    if (bullets) showAnswerBullets(details, bullets);
     if (chat.hidden) return;
     setPose(state === 'thinking' ? 'think' : state, performance.now(), 570);
   }
 
   closeButton.onclick = () => closeChat(true);
+  chat.addEventListener('click', event => {
+    if (event.target.closest('[data-open]')) closeChat();
+  });
   pet.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || (chat.hidden && !entrance)) return;
     event.stopPropagation();
@@ -198,8 +210,20 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow) {
     event.preventDefault();
     const question = input.value.trim();
     if (!question || send.disabled) return;
-    send.disabled = true;
     landingLine.hidden = true;
+    const overview = portfolioOverview(question);
+    if (overview) {
+      const summary = /[\u3400-\u9fff]/.test(question)
+        ? '来看看 Kai Jian 和他的作品。'
+        : /^(?:siapa|kenalkan|ceritakan|projek|apa projek|senaraikan)/i.test(question)
+          ? 'Kenali Kai Jian dan lihat projek pilihannya.'
+          : overview === 'intro' ? 'Here’s a quick introduction and a few things he’s built.' : 'Here are three of Kai Jian’s projects to start with.';
+      setReply('answer', summary);
+      showPortfolioOverview(details, actions, projects, overview, question);
+      input.value = '';
+      return;
+    }
+    send.disabled = true;
     nextThinkingLine = 1;
     setReply('thinking', thinkingLines[0]);
     startThinkingLines();

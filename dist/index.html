@@ -5,9 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Chung Kai Jian’s developer portfolio. Explore selected web and mobile projects from a retro Sandakan desktop.">
 <title>KJ OS · Kai Jian’s portfolio</title>
-<link rel="stylesheet" href="desktop.css?v=penguin-landing">
+<link rel="preload" href="assets/desktop-pet-chat.png" as="image">
+<link rel="stylesheet" href="desktop.css?v=penguin-projects">
 <link rel="stylesheet" href="project-story.css?v=illustrated-projects">
-<script src="desktop.js?v=penguin-landing" type="module"></script>
+<script src="desktop.js?v=penguin-projects" type="module"></script>
 </head>
 <body>
 <a class="skip-link" href="#welcome-heading">Skip to introduction</a>
@@ -39,6 +40,8 @@
           <p class="pet-answer" role="status">Ask me about Kai Jian or one of his projects.</p>
           <span class="pet-thinking-dots" aria-hidden="true" hidden><i></i><i></i><i></i></span>
         </div>
+        <div class="pet-details" hidden></div>
+        <div class="pet-reply-actions" hidden></div>
         <form class="pet-question">
           <input name="question" aria-label="Your question" placeholder="What did Kai Jian build?" maxlength="350" autocomplete="off" enterkeyhint="send" required>
           <button class="classic" type="submit">Ask</button>
