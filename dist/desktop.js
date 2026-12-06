@@ -2,10 +2,12 @@ const desktop = document.querySelector('#desktop');
 import { musicMarkup, connectMusic } from './music.js';
 import { utilityMarkup, connectUtility, connectStickyNotes } from './utilities.js?v=project-browser';
 import { connectPet } from './pet.js?v=project-tabs';
+import { projectStory } from './project-story.js?v=illustrated-projects';
 const tasks = document.querySelector('#tasks');
 const start = document.querySelector('#start');
 const startMenu = document.querySelector('#start-menu');
 const mobile = matchMedia('(max-width: 700px)');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const launchers = document.querySelector('.launchers');
 const github = 'https://github.com/kjchung007';
 const resume = 'assets/Chung-Kai-Jian-Resume.pdf';
@@ -128,11 +130,7 @@ for (const project of projects) {
     ${project.ordering ? `<div id="${id}-ordering" class="project-site" role="tabpanel" aria-labelledby="${id}-ordering-tab" hidden>
       ${frame(project.ordering, name + ' ordering')}</div>` : ''}
     <article id="${id}-about" class="project-about" role="tabpanel" aria-labelledby="${id}-about-tab" tabindex="0" hidden>
-    <p class="mono">${project.status}</p><h2>${project.intro}</h2>
-    <h3>Why I built it</h3><p>${project.problem}</p>
-    <h3>What I built</h3><p>${project.contribution}</p>
-    ${projectDetails[project.id].map(([heading,copy]) => `<section class="project-section"><h3>${heading}</h3><p>${copy}</p></section>`).join('')}
-    <h3>Technology</h3><p class="mono">${project.stack}</p></article>`;
+    ${projectStory(project, projectDetails[id])}</article>`;
 }
 const definitions = new Map([...apps, ...projects.map(p => [p.id,p.name,p.icon]), ['welcome','Welcome to KJ OS','penguin']]
   .map(([id, label, art]) => [id,{label,art}]));
@@ -218,9 +216,9 @@ function showActive(state) {
   const mobileProjectOpen = mobile.matches && Boolean(state && state.id !== 'welcome');
   launchers.inert = mobileProjectOpen;
   for (const entry of windows.values()) {
-    const visible = entry.status === 'open' && (!mobile.matches || entry.id === 'welcome' || entry === state);
+    const visible = entry.minimising || (entry.status === 'open' && (!mobile.matches || entry.id === 'welcome' || entry === state));
     entry.el.hidden = !visible;
-    entry.el.inert = mobileProjectOpen && entry.id === 'welcome';
+    entry.el.inert = Boolean(entry.minimising || (mobileProjectOpen && entry.id === 'welcome'));
     entry.el.classList.toggle('active', entry === state);
   }
   tasks.replaceChildren();
@@ -249,10 +247,13 @@ function focusWindow(state, moveFocus = false) {
 function openWindow(id, opener, updateLink = true) {
   if (!definitions.has(id)) return;
   const state = windows.get(id) || createWindow(id);
+  const from = state.status === 'minimized' ? taskBounds(state) : null;
+  if (state.minimising) stopMotion(state);
   loadProjectFrame(state.el);
   if (opener instanceof HTMLElement && !state.el.contains(opener)) state.opener = opener;
   state.status = 'open';
   focusWindow(state,Boolean(opener));
+  if (from) animateMotion(state, from, state.el.getBoundingClientRect(), 'restore');
   if (updateLink) syncLink();
 }
 function syncLink() {
@@ -260,6 +261,10 @@ function syncLink() {
   if (location.hash !== hash) history.replaceState(null,'',location.pathname + location.search + hash);
 }
 function closeWindow(state, status) {
+  const from = state.el.getBoundingClientRect();
+  const to = status === 'minimized' && taskBounds(state);
+  stopMotion(state);
+  state.minimising = Boolean(to && canAnimate(from, to));
   state.status = status;
   state.el.querySelector('video')?.pause();
   if (status === 'closed') {
@@ -271,13 +276,55 @@ function closeWindow(state, status) {
   if (state.opener?.isConnected && state.opener.getClientRects().length && !state.opener.closest('[inert]')) state.opener.focus();
   else if (next) next.el.focus();
   else start.focus();
+  if (state.minimising) animateMotion(state, from, to, 'minimize');
   syncLink();
 }
 function maximize(state) {
+  const from = state.el.getBoundingClientRect();
+  stopMotion(state);
   const large = state.el.classList.toggle('maximized');
   const control = state.el.querySelector('[data-control="maximize"]');
   control.setAttribute('aria-label', (large ? 'Restore ' : 'Maximise ') + definitions.get(state.id).label);
   control.textContent = large ? '❐' : '□';
+  animateMotion(state, from, state.el.getBoundingClientRect(), 'resize');
+}
+function taskBounds(state) {
+  return tasks.querySelector(`[data-task="${state.id}"]`)?.getBoundingClientRect();
+}
+function canAnimate(from, to) {
+  return !reducedMotion.matches && from.width > 0 && from.height > 0 && to.width > 0 && to.height > 0;
+}
+function stopMotion(state) {
+  state.motion?.cancel();
+  state.motion = null;
+  state.minimising = false;
+  state.el.classList.remove('window-transition');
+}
+function animateMotion(state, from, to, mode) {
+  if (!canAnimate(from, to)) return;
+  const shrinking = mode === 'minimize';
+  const baseline = shrinking ? from : to;
+  const endpoint = shrinking ? to : from;
+  const transform = `translate(${endpoint.left - baseline.left}px,${endpoint.top - baseline.top}px) scale(${endpoint.width / baseline.width},${endpoint.height / baseline.height})`;
+  const fitted = {transform, opacity:mode === 'resize' ? 1 : .22};
+  const normal = {transform:'none', opacity:1};
+  state.el.classList.add('window-transition');
+  const animation = state.el.animate(shrinking ? [normal,fitted] : [fitted,normal], {
+    duration:shrinking ? 270 : 310, easing:'cubic-bezier(.22,.72,.28,1)'
+  });
+  state.motion = animation;
+  animation.finished.then(() => {
+    if (state.motion !== animation) return;
+    stopMotion(state);
+    if (shrinking && state.status === 'minimized') {
+      state.el.hidden = true;
+      state.el.inert = false;
+      tasks.querySelector(`[data-task="${state.id}"]`)?.animate(
+        [{transform:'scale(.89)'},{transform:'scale(1.07)'},{transform:'none'}],
+        {duration:190,easing:'ease-out'}
+      );
+    }
+  }, () => {});
 }
 function setupDrag(state) {
   const bar = state.el.querySelector('.title-bar');
