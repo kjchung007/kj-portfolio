@@ -253,9 +253,20 @@ p,li { line-height:1.55 }
 [data-pose=sit] .pet-sprite,[data-pose=land] .pet-sprite { background-position:66% 43% }
 [data-pose=sleep] .pet-sprite { background-position:98% 43% }
 .desktop-pet .speech {
-  position:absolute; width:max-content; max-width:216px; padding:8px 10px; border:1px solid var(--ink);
-  background:var(--cream); color:var(--ink); text-align:left; font:bold .81rem/1.4 Tahoma,sans-serif;
-  box-shadow:3px 3px #163e3380; pointer-events:none;
+  position:absolute; width:max-content; padding:8px 13px; border:2px solid var(--ink); border-radius:13px;
+  background:var(--cream); color:var(--ink); text-align:left; font:bold .89rem/1.42 Tahoma,sans-serif;
+  white-space:pre; filter:drop-shadow(2px 3px #163e3380); pointer-events:none;
+}
+.desktop-pet .speech::before,.desktop-pet .speech::after { content:''; position:absolute; width:16px; height:13px; background:var(--ink) }
+.desktop-pet .speech::after { width:12px; height:10px; background:var(--cream) }
+.desktop-pet .speech[data-tail=bottom]::before,.desktop-pet .speech[data-tail=bottom]::after {
+  left:var(--speech-tip); top:100%; transform:translateX(-50%); clip-path:polygon(0 0,100% 0,50% 100%);
+}
+.desktop-pet .speech[data-tail=left]::before,.desktop-pet .speech[data-tail=left]::after {
+  right:100%; top:var(--speech-tip); transform:translateY(-50%); clip-path:polygon(100% 0,100% 100%,0 50%);
+}
+.desktop-pet .speech[data-tail=right]::before,.desktop-pet .speech[data-tail=right]::after {
+  left:100%; top:var(--speech-tip); transform:translateY(-50%); clip-path:polygon(0 0,100% 50%,0 100%);
 }
 .about-profile { max-width:64ch; margin:auto }
 .about-profile section { border-top:1px solid #a9ad9a; margin-top:21px; padding-top:15px }
@@ -363,7 +374,7 @@ p,li { line-height:1.55 }
   [data-pose=sleep] .pet-sprite { animation:breathe 3.8s ease-in-out infinite }
   [data-pose=walk] .pet-sprite {
     background:url('assets/desktop-pet-walk.png') 0 0 / 400% 100% no-repeat;
-    animation:penguin-stride .55s steps(4,end) infinite;
+    animation:penguin-stride .82s steps(4,end) infinite;
   }
   [data-pose=walk][data-direction=left] .pet-sprite { transform:scaleX(-1) }
   [data-pose=fall] .pet-sprite { animation:tumble .38s ease-in-out infinite alternate }

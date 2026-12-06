@@ -1,29 +1,29 @@
 const desktopLines = [
-  'Hiring in Sabah? Take a look at Croc on Tree.',
-  'Try Lofee for a little lo-fi, or open Music to hear a few tracks.',
-  'Write something in Notepad, then pin it to the wallpaper.'
+  'Hiring in Sabah?\nTry Croc on Tree.',
+  'Make your own lo-fi in Lofee.',
+  'Pin a note to the wallpaper.'
 ];
 const windowLines = {
-  welcome:'Welcome to KJ OS! Open Projects to see what Kai Jian has built.',
-  about:'This is where you can read about Kai Jian, from Sandakan to Kuching and beyond.',
-  projects:'Each file here opens a project. Pick one and I can tell you more about it.',
-  resume:'You can read Kai Jian’s résumé here or download the PDF.',
-  contact:'Have a project in mind? This window has Kai Jian’s email.',
-  music:'Pick a track and I’ll keep you company while it plays.',
-  notepad:'Write a note here. Pin it as a sticky if you want to keep it on the wallpaper.',
-  reminders:'Click below the list, type a to-do, and press Enter. The circles mark things done.',
-  bin:'Dropped a sticky by accident? Restore it from here.',
-  look:'Look can turn a receipt into a shared bill and help you track who owes what.',
-  'pak-kopi':'Pak Kopi connects customer orders with the staff and admin dashboards.',
-  soy:'Kai Jian built this site for his mum’s handmade crochet bags and charms.',
-  'hear-me-out':'Explore the globe, pick a city, and tune in to its local radio.',
-  'croc-on-tree':'Croc on Tree helps you find jobs across Sabah. You can browse by district.',
-  lofee:'Try a lo-fi sample here, or open the full Lofee studio to make a track.'
+  welcome:'Welcome to KJ OS!\nOpen Projects to look around.',
+  about:'Meet Kai Jian.\nFrom Sandakan to Kuching.',
+  projects:'Pick a project to explore.',
+  resume:'Read or download my résumé.',
+  contact:'Have a project in mind?\nMy email is here.',
+  music:'Pick a track. I’ll keep you company.',
+  notepad:'Jot something down.\nPin it as a sticky note.',
+  reminders:'Type a to-do.\nPress Enter to add it.',
+  bin:'Deleted a sticky by accident?\nYou can restore it here.',
+  look:'Scan a receipt.\nSplit the bill with friends.',
+  'pak-kopi':'Explore the brand.\nTry the ordering app.',
+  soy:'See my mum’s handmade crochet.',
+  'hear-me-out':'Pick a city.\nHear a local radio station.',
+  'croc-on-tree':'Looking for work in Sabah?\nBrowse jobs by district.',
+  lofee:'Try making a lo-fi track.'
 };
 const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
 const WIDTH = 76;
 const HEIGHT = 82;
-const WALK_SPEED = 82;
+const WALK_SPEED = 53;
 const lastFor = text => Math.max(9500, text.length * 100);
 
 export function connectPet(desktop, getWindows) {
@@ -103,17 +103,30 @@ export function connectPet(desktop, getWindows) {
     const bh = bubble.offsetHeight;
     const top = feet - HEIGHT * scale;
     let bx = clamp(x - bw / 2, 6, width - bw - 6);
-    let by = top - bh - 5;
+    let by = top - bh - 12;
+    let tail = 'bottom';
     if (by < 4) {
       by = clamp(top, 5, height - bh - 5);
       if (edge && edge.top >= bh + 8) {
         const beside = x + half + bw + 12 <= width ? x + half + 8 : x - half - bw - 8;
         bx = clamp(beside, 6, width - bw - 6);
         by = edge.top - bh - 4;
-      } else if (edge && edge.left >= bw + 12) bx = edge.left - bw - 6;
-      else if (edge && width - edge.left - edge.width >= bw + 12) bx = edge.left + edge.width + 6;
-      else by = 4;
+        tail = bx >= x ? 'left' : 'right';
+      } else if (edge && edge.left >= bw + 14) {
+        bx = edge.left - bw - 12;
+        tail = 'right';
+      } else if (edge && width - edge.left - edge.width >= bw + 14) {
+        bx = edge.left + edge.width + 12;
+        tail = 'left';
+      } else {
+        bx = clamp(x + half + 12, 6, width - bw - 6);
+        by = 4;
+        tail = bx >= x ? 'left' : 'right';
+      }
     }
+    bubble.dataset.tail = tail;
+    const tip = tail === 'bottom' ? clamp(x - bx, 13, bw - 13) : clamp(top + HEIGHT * scale * .45 - by, 12, bh - 12);
+    bubble.style.setProperty('--speech-tip', tip + 'px');
     bubble.style.left = (bx - x + half) + 'px';
     bubble.style.top = (by - top) + 'px';
   }
@@ -150,7 +163,7 @@ export function connectPet(desktop, getWindows) {
   }
 
   function sitOnWindow(now) {
-    const message = windowLines[perch.state.id] ?? 'This looks like a good place to sit for a while.';
+    const message = windowLines[perch.state.id] ?? 'A nice spot to sit for a bit.';
     perch.stage = 'sit';
     setPose('sit', now, lastFor(message) + 1100);
     say(message, now);
@@ -287,7 +300,7 @@ export function connectPet(desktop, getWindows) {
     wake();
     if (perch) sitOnWindow(now);
     else if (pose !== 'fall') {
-      const greeting = 'Hi there! Pick me up and drop me on the top edge of a window.';
+      const greeting = 'Hi there!\nDrop me onto a window ledge.';
       setPose('idle', now, lastFor(greeting));
       say(greeting, now);
     }

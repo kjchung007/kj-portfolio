@@ -1,7 +1,7 @@
 const desktop = document.querySelector('#desktop');
 import { musicMarkup, connectMusic } from './music.js';
 import { utilityMarkup, connectUtility, connectStickyNotes } from './utilities.js?v=project-browser';
-import { connectPet } from './pet.js?v=project-browser';
+import { connectPet } from './pet.js?v=project-tabs';
 const tasks = document.querySelector('#tasks');
 const start = document.querySelector('#start');
 const startMenu = document.querySelector('#start-menu');
@@ -24,7 +24,7 @@ const projects = [
     contribution:'I researched similar apps, designed the screens, connected an image recognition API to extract receipt fields, and used Supabase to store records.',
     stack:'React Native · Supabase · AI image recognition' },
   { id:'pak-kopi', name:'Pak Kopi', icon:'pak-kopi-logo.png', status:'Hosted proposal',
-    url:'https://pak-kopi-order.vercel.app/',
+    url:'https://pakkopi.vercel.app/', ordering:'https://pak-kopi-order.vercel.app/',
     intro:'Coffee ordering, from customer to counter.',
     problem:'Customers browse menus and order through a PWA. Staff handle orders, and admins manage menus, promotions, branches and accounts.',
     contribution:'I researched the business, planned the customer, staff and admin workflows, directed implementation, and tested how the three systems work together.',
@@ -42,7 +42,7 @@ const projects = [
     contribution:'I built the globe-first experience around short mood posts, reactions, saved places and a Live layer for radio and public camera streams.',
     stack:'Next.js · TypeScript · MapLibre · Supabase' },
   { id:'croc-on-tree', name:'Croc on Tree', icon:'croc-on-tree-logo.png', status:'Live website', url:'https://crocontree.com',
-    embed:'https://crocontree.com/portfolio-preview', readOnly:true,
+    embed:'https://crocontree.com/portfolio-preview',
     intro:'Find work closer to home.',
     problem:'Local vacancies can be scattered across social posts and group chats. Croc on Tree gives job seekers a place to browse Sabah vacancies by district and find application details.',
     contribution:'I built the mobile job browsing experience and the admin workflow for sourcing and publishing listings.',
@@ -112,17 +112,21 @@ for (const project of projects) {
   const {id, name, url} = project;
   const demo = id === 'look';
   const address = project.embed ?? url;
-  const permissions = 'allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox';
-  const sandbox = project.readOnly ? permissions : permissions + ' allow-scripts allow-downloads';
+  const tabs = [['site', demo ? 'Demo' : project.ordering ? 'Branding' : 'Website', url]];
+  if (project.ordering) tabs.push(['ordering', 'Ordering', project.ordering]);
+  tabs.push(['about', 'About', url]);
+  const sandbox = 'allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-scripts allow-downloads';
+  const frame = (link, title) => `<div class="project-address" title="${link}">${new URL(link).hostname}</div>
+       <iframe data-site="${link}" title="${title}" sandbox="${sandbox}" allow="fullscreen"></iframe>`;
   appContent[id] = `<div class="project-tabs" role="tablist" aria-label="${name}">
-    <button id="${id}-site-tab" role="tab" aria-controls="${id}-site" aria-selected="true">${demo ? 'Demo' : 'Website'}</button>
-    <button id="${id}-about-tab" role="tab" aria-controls="${id}-about" aria-selected="false" tabindex="-1">About</button>
+    ${tabs.map(([key,label,external], index) => `<button id="${id}-${key}-tab" role="tab"
+      aria-controls="${id}-${key}" data-external="${external}" aria-selected="${index === 0}" tabindex="${index === 0 ? 0 : -1}">${label}</button>`).join('')}
     </div>
     <div id="${id}-site" class="project-site" role="tabpanel" aria-labelledby="${id}-site-tab">
-    ${demo ? '<div class="project-demo"><video controls playsinline preload="metadata" aria-label="Look app demonstration" src="assets/look-demo.mp4#t=0.1"></video></div>' :
-      `<div class="project-address" title="${address}">${new URL(address).hostname}</div>
-       <iframe src="${address}" data-site="${address}" title="${name} website" sandbox="${sandbox}" allow="fullscreen"></iframe>`}
+    ${demo ? '<div class="project-demo"><video controls playsinline preload="metadata" aria-label="Look app demonstration" src="assets/look-demo.mp4#t=0.1"></video></div>' : frame(address, name + ' website')}
     </div>
+    ${project.ordering ? `<div id="${id}-ordering" class="project-site" role="tabpanel" aria-labelledby="${id}-ordering-tab" hidden>
+      ${frame(project.ordering, name + ' ordering')}</div>` : ''}
     <article id="${id}-about" class="project-about" role="tabpanel" aria-labelledby="${id}-about-tab" tabindex="0" hidden>
     <p class="mono">${project.status}</p><h2>${project.intro}</h2>
     <h3>Why I built it</h3><p>${project.problem}</p>
@@ -187,18 +191,26 @@ function connectProjectTabs(el) {
       tab.setAttribute('aria-selected', String(active));
       const panel = el.querySelector('#' + tab.getAttribute('aria-controls'));
       panel.hidden = !active;
-      if (!active) panel.querySelector('video')?.pause();
+      if (active) loadProjectFrame(panel);
+      else panel.querySelector('video')?.pause();
     }
+    el.querySelector('.window-external').href = selected.dataset.external;
   }
   for (const tab of tabs) tab.addEventListener('click', () => select(tab));
   el.querySelector('.project-tabs').addEventListener('keydown', event => {
     const index = tabs.indexOf(event.target);
-    const next = {ArrowLeft:1 - index, ArrowRight:1 - index, Home:0, End:1}[event.key];
+    const next = {ArrowLeft:(index - 1 + tabs.length) % tabs.length,
+      ArrowRight:(index + 1) % tabs.length, Home:0, End:tabs.length - 1}[event.key];
     if (next === undefined || index === -1) return;
     event.preventDefault();
     select(tabs[next]);
     tabs[next].focus();
   });
+}
+function loadProjectFrame(container) {
+  const frame = container.querySelector('.project-site:not([hidden]) iframe[data-site]') ??
+    (container.classList.contains('project-site') && container.querySelector('iframe[data-site]'));
+  if (frame && !frame.hasAttribute('src')) frame.src = frame.dataset.site;
 }
 function showActive(state) {
   if (active && active !== state) active.el.querySelector('video')?.pause();
@@ -237,8 +249,7 @@ function focusWindow(state, moveFocus = false) {
 function openWindow(id, opener, updateLink = true) {
   if (!definitions.has(id)) return;
   const state = windows.get(id) || createWindow(id);
-  const frame = state.el.querySelector('iframe[data-site]');
-  if (frame && !frame.hasAttribute('src')) frame.src = frame.dataset.site;
+  loadProjectFrame(state.el);
   if (opener instanceof HTMLElement && !state.el.contains(opener)) state.opener = opener;
   state.status = 'open';
   focusWindow(state,Boolean(opener));
@@ -251,7 +262,9 @@ function syncLink() {
 function closeWindow(state, status) {
   state.status = status;
   state.el.querySelector('video')?.pause();
-  if (status === 'closed') state.el.querySelector('iframe[data-site]')?.removeAttribute('src');
+  if (status === 'closed') {
+    for (const frame of state.el.querySelectorAll('iframe[data-site]')) frame.removeAttribute('src');
+  }
   const next = [...windows.values()].filter(entry => entry.status === 'open').sort((a,b) => b.order-a.order)[0];
   if (next) focusWindow(next);
   else showActive(null);
