@@ -43,6 +43,7 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow) {
   const input = form.elements.question;
   const send = form.querySelector('[type="submit"]');
   const answer = chat.querySelector('.pet-answer');
+  const reply = chat.querySelector('.pet-reply');
   const details = chat.querySelector('.pet-details');
   const actions = chat.querySelector('.pet-reply-actions');
   const landingLine = chat.querySelector('.pet-landing-line');
@@ -189,6 +190,7 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow) {
     bubble.dataset.reply = state;
     thinkingDots.hidden = state !== 'thinking';
     const {summary, bullets} = state === 'answer' ? splitAnswer(message) : {summary:message};
+    reply.hidden = !summary && state !== 'thinking';
     answer.hidden = !summary;
     answer.textContent = summary;
     details.hidden = true;
@@ -223,7 +225,7 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow) {
       send.disabled = false;
       send.textContent = 'Ask';
       pet.classList.remove('pet-quota-asleep');
-      setReply('ready', 'I’m awake! Ask me about Kai Jian or one of his projects.');
+      setReply('ready', '');
       setPose('greet', performance.now(), 510);
     }, retryTime - Date.now());
     return true;
@@ -287,10 +289,10 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow) {
       } else if (response.status === 429 && result.code === 'daily_limit' && sleepUntil(result.retryAt, result.error)) {
         return;
       } else {
-        setReply('error', result.error || 'My notes got a bit scrambled. Try asking again in a moment.');
+        setReply('error', result.error || 'Couldn’t get a reply. Try again.');
       }
     } catch {
-      setReply('error', 'My flippers couldn’t reach the chat. Try again, or open Contact.');
+      setReply('error', 'Couldn’t get a reply. Try again.');
     } finally {
       stopThinkingLines();
       send.disabled = Boolean(asleepUntil);

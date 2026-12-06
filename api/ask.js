@@ -51,11 +51,11 @@ export default {
       if (!quota.accepted) {
         const retryAfter = Math.max(1, Math.ceil((Date.parse(quota.retryAt) - Date.now()) / 1000));
         return reply({code:'daily_limit', retryAt:quota.retryAt,
-          error:'I’m too sleepy for another question. Come back tomorrow after midnight, Sabah time!'},
+          error:'Too sleepy. Come back tomorrow (Sabah time).'},
         429, {'Retry-After':String(retryAfter)});
       }
     } catch {
-      return reply({error:'My question counter is unavailable right now. Try again in a moment.'}, 503);
+      return reply({error:'Chat is temporarily offline.'}, 503);
     }
 
     return reply(await answerQuestion(question));

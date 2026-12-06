@@ -351,7 +351,6 @@ p,li { line-height:1.55 }
 .pet-question input::placeholder { color:#4d6257; opacity:1 }
 .pet-question button { min-height:36px }
 .pet-question button:disabled { opacity:.55; cursor:wait }
-.pet-privacy { color:#365046; font-size:.7rem; margin:5px 0 0 }
 @media (max-width:700px) {
   .desktop-pet { position:fixed; top:auto!important; left:auto!important; right:8px; bottom:52px; width:62px; height:67px; z-index:2 }
   .pet-grab { cursor:pointer; touch-action:manipulation }

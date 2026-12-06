@@ -6,9 +6,9 @@
 <meta name="description" content="Chung Kai Jian’s developer portfolio. Explore selected web and mobile projects from a retro Sandakan desktop.">
 <title>KJ OS · Kai Jian’s portfolio</title>
 <link rel="preload" href="assets/desktop-pet-chat.png" as="image">
-<link rel="stylesheet" href="desktop.css?v=penguin-quota">
+<link rel="stylesheet" href="desktop.css?v=penguin-simple">
 <link rel="stylesheet" href="project-story.css?v=illustrated-projects">
-<script src="desktop.js?v=penguin-quota" type="module"></script>
+<script src="desktop.js?v=penguin-simple" type="module"></script>
 </head>
 <body>
 <a class="skip-link" href="#welcome-heading">Skip to introduction</a>
@@ -32,21 +32,20 @@
       <span class="speech-copy"></span><button class="speech-project" type="button" hidden><img src="assets/croc-on-tree-logo.png" alt=""></button>
       <section class="pet-chat" id="penguin-chat" aria-label="Ask the penguin" hidden>
         <div class="pet-chat-heading">
-          <strong>Hi! I’m Kai Jian’s penguin.</strong>
+          <strong>Ask the penguin</strong>
           <button class="pet-chat-close" type="button" aria-label="Close penguin chat"></button>
         </div>
         <p class="pet-landing-line" hidden></p>
-        <div class="pet-reply">
-          <p class="pet-answer" role="status">Ask me about Kai Jian or one of his projects.</p>
+        <div class="pet-reply" hidden>
+          <p class="pet-answer" role="status"></p>
           <span class="pet-thinking-dots" aria-hidden="true" hidden><i></i><i></i><i></i></span>
         </div>
         <div class="pet-details" hidden></div>
         <div class="pet-reply-actions" hidden></div>
         <form class="pet-question">
-          <input name="question" aria-label="Your question" aria-describedby="penguin-privacy" placeholder="What did Kai Jian build?" maxlength="350" autocomplete="off" enterkeyhint="send" required>
+          <input name="question" aria-label="Ask about Kai Jian" placeholder="Ask about Kai Jian" maxlength="350" autocomplete="off" enterkeyhint="send" required>
           <button class="classic" type="submit">Ask</button>
         </form>
-        <p class="pet-privacy" id="penguin-privacy">Portfolio questions only. Leave private details out.</p>
       </section>
     </div>
   </div>
