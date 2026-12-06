@@ -1,7 +1,7 @@
 const desktop = document.querySelector('#desktop');
 import { musicMarkup, connectMusic } from './music.js';
-import { utilityMarkup, connectUtility, connectStickyNotes } from './utilities.js?v=utility-redesign';
-import { connectPet } from './pet.js?v=roaming-penguin';
+import { utilityMarkup, connectUtility, connectStickyNotes } from './utilities.js?v=project-browser';
+import { connectPet } from './pet.js?v=project-browser';
 const tasks = document.querySelector('#tasks');
 const start = document.querySelector('#start');
 const startMenu = document.querySelector('#start-menu');
@@ -18,7 +18,7 @@ const apps = [
 ];
 const projects = [
   { id:'look', name:'Look', icon:'look-logo.png', status:'In development',
-    url:'https://github.com/kjchung007/Look', linkLabel:'View on GitHub',
+    url:'https://github.com/kjchung007/Look',
     intro:'Shared meals. Simpler splits.',
     problem:'Keeping track of shared meals at university inspired me to build an app that scans receipts and records who owes whom.',
     contribution:'I researched similar apps, designed the screens, connected an image recognition API to extract receipt fields, and used Supabase to store records.',
@@ -42,11 +42,13 @@ const projects = [
     contribution:'I built the globe-first experience around short mood posts, reactions, saved places and a Live layer for radio and public camera streams.',
     stack:'Next.js · TypeScript · MapLibre · Supabase' },
   { id:'croc-on-tree', name:'Croc on Tree', icon:'croc-on-tree-logo.png', status:'Live website', url:'https://crocontree.com',
+    embed:'https://crocontree.com/portfolio-preview', readOnly:true,
     intro:'Find work closer to home.',
     problem:'Local vacancies can be scattered across social posts and group chats. Croc on Tree gives job seekers a place to browse Sabah vacancies by district and find application details.',
     contribution:'I built the mobile job browsing experience and the admin workflow for sourcing and publishing listings.',
     stack:'Next.js · TypeScript · Supabase · Vercel' },
   { id:'lofee', name:'Lofee', icon:'lofee-logo.png', status:'Music studio', url:'https://www.lofee.my/',
+    embed:'https://www.lofee.my/portfolio-demo',
     intro:'Make a little room for lo-fi.',
     problem:'Lofee is a studio for creating and editing instrumental lo-fi. A prompt, style and target duration are enough to start a track and open it in the editor.',
     contribution:'I built the creation flow, track history and editor, including trim, fades and WAV export. I also built a browser demo that lets visitors try the workflow without using paid generation credits.',
@@ -105,22 +107,28 @@ const appContent = {
   music: musicMarkup,
   ...utilityMarkup
 };
+const projectById = new Map(projects.map(project => [project.id, project]));
 for (const project of projects) {
-  appContent[project.id] = `<p class="mono">${project.status}</p><h2>${project.intro}</h2><p>${project.problem}</p>
-    ${project.id === 'lofee' ? `<form class="utility-form lofee-demo">
-      <h3>Try Lofee</h3><p>Choose a style and play a sample inside KJ OS.</p>
-      <label>Style<select name="track">
-        <option value="coffee-piano">Soft piano</option><option value="rainy-rest">Rainy lo-fi</option><option value="ghost-town">Late-night lo-fi</option>
-      </select></label>
-      <button class="classic primary" type="submit">Play sample</button>
-      <audio controls preload="none" aria-label="Lofee sample player" hidden></audio>
-      <p class="utility-status" role="status"></p>
-    </form>` : ''}
-    <div class="actions"><a class="classic" href="${project.url}">${project.linkLabel ?? (project.id === 'lofee' ? 'Open full studio' : 'Visit website')} ↗</a></div>
-    ${project.id === 'look' ? '<video controls playsinline preload="metadata" aria-label="Look app demonstration" src="assets/look-demo.mp4#t=0.1"></video>' : ''}
+  const {id, name, url} = project;
+  const demo = id === 'look';
+  const address = project.embed ?? url;
+  const permissions = 'allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox';
+  const sandbox = project.readOnly ? permissions : permissions + ' allow-scripts allow-downloads';
+  appContent[id] = `<div class="project-tabs" role="tablist" aria-label="${name}">
+    <button id="${id}-site-tab" role="tab" aria-controls="${id}-site" aria-selected="true">${demo ? 'Demo' : 'Website'}</button>
+    <button id="${id}-about-tab" role="tab" aria-controls="${id}-about" aria-selected="false" tabindex="-1">About</button>
+    </div>
+    <div id="${id}-site" class="project-site" role="tabpanel" aria-labelledby="${id}-site-tab">
+    ${demo ? '<div class="project-demo"><video controls playsinline preload="metadata" aria-label="Look app demonstration" src="assets/look-demo.mp4#t=0.1"></video></div>' :
+      `<div class="project-address" title="${address}">${new URL(address).hostname}</div>
+       <iframe src="${address}" data-site="${address}" title="${name} website" sandbox="${sandbox}" allow="fullscreen"></iframe>`}
+    </div>
+    <article id="${id}-about" class="project-about" role="tabpanel" aria-labelledby="${id}-about-tab" tabindex="0" hidden>
+    <p class="mono">${project.status}</p><h2>${project.intro}</h2>
+    <h3>Why I built it</h3><p>${project.problem}</p>
     <h3>What I built</h3><p>${project.contribution}</p>
     ${projectDetails[project.id].map(([heading,copy]) => `<section class="project-section"><h3>${heading}</h3><p>${copy}</p></section>`).join('')}
-    <h3>Technology</h3><p class="mono">${project.stack}</p>`;
+    <h3>Technology</h3><p class="mono">${project.stack}</p></article>`;
 }
 const definitions = new Map([...apps, ...projects.map(p => [p.id,p.name,p.icon]), ['welcome','Welcome to KJ OS','penguin']]
   .map(([id, label, art]) => [id,{label,art}]));
@@ -136,23 +144,28 @@ function register(id, el) {
   const definition = definitions.get(id);
   const title = el.querySelector('.title-bar > span');
   title.insertAdjacentHTML('afterbegin', icon(definition.art));
-  el.querySelector('.window-controls').innerHTML = controls.map(([action,label,symbol]) =>
+  const project = projectById.get(id);
+  const launch = project ? `<a class="window-external" href="${project.url}" target="_blank" rel="noopener" aria-label="Open ${project.name} in a new browser tab" title="Open in a new browser tab">↗</a>` : '';
+  el.querySelector('.window-controls').innerHTML = launch + controls.map(([action,label,symbol]) =>
     `<button data-control="${action}" aria-label="${label} ${definition.label}">${symbol}</button>`).join('');
   el.tabIndex = -1;
   const state = { id, el, order:0, status:'closed', opener:null };
   windows.set(id,state);
   setupDrag(state);
+  if (project) setupResize(state);
   return state;
 }
 function createWindow(id) {
   const el = document.createElement('section');
   const label = definitions.get(id).label;
-  el.className = 'window';
+  const project = projectById.get(id);
+  el.className = project ? 'window project-window' : 'window';
   el.id = 'window-' + id;
   el.dataset.window = id;
   el.setAttribute('aria-labelledby', 'title-' + id);
   el.innerHTML = `<header class="title-bar"><span id="title-${id}">${label}</span><div class="window-controls"></div></header><div class="window-body">${appContent[id]}</div>`;
-  el.querySelector('.window-body').tabIndex = 0;
+  if (project) el.insertAdjacentHTML('beforeend', '<button type="button" class="window-resize" aria-label="Resize window using arrow keys" title="Drag to resize"></button>');
+  else el.querySelector('.window-body').tabIndex = 0;
   for (const link of el.querySelectorAll('a[href]:not([download])')) {
     link.target = '_blank';
     link.rel = 'noopener';
@@ -160,23 +173,31 @@ function createWindow(id) {
   desktop.append(el);
   if (id === 'music') connectMusic(el);
   if (id in utilityMarkup) connectUtility(id, el);
-  if (id === 'lofee') connectLofeeDemo(el);
+  if (project) connectProjectTabs(el);
   el.style.left = Math.min(Math.max(116, desktop.clientWidth * .17 + windows.size % 4 * 26), Math.max(0,desktop.clientWidth - el.offsetWidth - 8)) + 'px';
   el.style.top = Math.min(48 + windows.size % 4 * 30, Math.max(0,desktop.clientHeight - el.offsetHeight - 8)) + 'px';
   return register(id, el);
 }
-function connectLofeeDemo(el) {
-  const form = el.querySelector('.lofee-demo');
-  const audio = form.querySelector('audio');
-  const status = form.querySelector('[role=status]');
-  form.addEventListener('submit', async event => {
+function connectProjectTabs(el) {
+  const tabs = [...el.querySelectorAll('[role=tab]')];
+  function select(selected) {
+    for (const tab of tabs) {
+      const active = tab === selected;
+      tab.tabIndex = active ? 0 : -1;
+      tab.setAttribute('aria-selected', String(active));
+      const panel = el.querySelector('#' + tab.getAttribute('aria-controls'));
+      panel.hidden = !active;
+      if (!active) panel.querySelector('video')?.pause();
+    }
+  }
+  for (const tab of tabs) tab.addEventListener('click', () => select(tab));
+  el.querySelector('.project-tabs').addEventListener('keydown', event => {
+    const index = tabs.indexOf(event.target);
+    const next = {ArrowLeft:1 - index, ArrowRight:1 - index, Home:0, End:1}[event.key];
+    if (next === undefined || index === -1) return;
     event.preventDefault();
-    const file = 'assets/audio/' + form.elements.track.value + '.mp3';
-    if (audio.getAttribute('src') !== file) audio.src = file;
-    audio.hidden = false;
-    status.textContent = '';
-    try { await audio.play(); }
-    catch { status.textContent = 'Use the player to start the sample.'; }
+    select(tabs[next]);
+    tabs[next].focus();
   });
 }
 function showActive(state) {
@@ -216,6 +237,8 @@ function focusWindow(state, moveFocus = false) {
 function openWindow(id, opener, updateLink = true) {
   if (!definitions.has(id)) return;
   const state = windows.get(id) || createWindow(id);
+  const frame = state.el.querySelector('iframe[data-site]');
+  if (frame && !frame.hasAttribute('src')) frame.src = frame.dataset.site;
   if (opener instanceof HTMLElement && !state.el.contains(opener)) state.opener = opener;
   state.status = 'open';
   focusWindow(state,Boolean(opener));
@@ -228,7 +251,7 @@ function syncLink() {
 function closeWindow(state, status) {
   state.status = status;
   state.el.querySelector('video')?.pause();
-  if (status === 'closed' && state.id === 'lofee') state.el.querySelector('audio').pause();
+  if (status === 'closed') state.el.querySelector('iframe[data-site]')?.removeAttribute('src');
   const next = [...windows.values()].filter(entry => entry.status === 'open').sort((a,b) => b.order-a.order)[0];
   if (next) focusWindow(next);
   else showActive(null);
@@ -247,19 +270,75 @@ function setupDrag(state) {
   const bar = state.el.querySelector('.title-bar');
   let drag;
   bar.addEventListener('pointerdown', event => {
-    if (event.button !== 0 || event.target.closest('button') || mobile.matches || state.el.classList.contains('maximized')) return;
+    if (event.button !== 0 || event.target.closest('button, a') || mobile.matches || state.el.classList.contains('maximized')) return;
     drag = { x:event.clientX-state.el.offsetLeft, y:event.clientY-state.el.offsetTop };
     bar.setPointerCapture(event.pointerId);
   });
   bar.addEventListener('pointermove', event => {
     if (!drag) return;
+    state.el.classList.add('window-moving');
     state.el.style.left = Math.max(0,Math.min(desktop.clientWidth-state.el.offsetWidth,event.clientX-drag.x)) + 'px';
     state.el.style.top = Math.max(0,Math.min(desktop.clientHeight-state.el.offsetHeight,event.clientY-drag.y)) + 'px';
   });
-  bar.addEventListener('lostpointercapture', () => { drag = null; });
-  bar.addEventListener('dblclick', event => {
-    if (!mobile.matches && !event.target.closest('button')) maximize(state);
+  bar.addEventListener('lostpointercapture', () => {
+    drag = null;
+    state.el.classList.remove('window-moving');
   });
+  bar.addEventListener('dblclick', event => {
+    if (!mobile.matches && !event.target.closest('button, a')) maximize(state);
+  });
+}
+
+function setupResize(state) {
+  const handle = state.el.querySelector('.window-resize');
+  let drag;
+  function resize(width, height) {
+    const maxWidth = Math.max(1, desktop.clientWidth - state.el.offsetLeft);
+    const maxHeight = Math.max(1, desktop.clientHeight - state.el.offsetTop);
+    state.el.style.setProperty('--project-width', Math.min(maxWidth, Math.max(360, width)) + 'px');
+    state.el.style.setProperty('--project-height', Math.min(maxHeight, Math.max(290, height)) + 'px');
+  }
+  handle.addEventListener('pointerdown', event => {
+    if (event.button !== 0) return;
+    drag = {x:event.clientX,y:event.clientY,w:state.el.offsetWidth,h:state.el.offsetHeight};
+    handle.setPointerCapture(event.pointerId);
+    state.el.classList.add('window-resizing');
+  });
+  handle.addEventListener('pointermove', event => {
+    if (drag) resize(drag.w + event.clientX - drag.x, drag.h + event.clientY - drag.y);
+  });
+  handle.addEventListener('lostpointercapture', () => {
+    drag = null;
+    state.el.classList.remove('window-resizing');
+  });
+  handle.addEventListener('keydown', event => {
+    const delta = {ArrowLeft:[-16,0],ArrowRight:[16,0],ArrowUp:[0,-16],ArrowDown:[0,16]}[event.key];
+    if (!delta) return;
+    event.preventDefault();
+    resize(state.el.offsetWidth + delta[0], state.el.offsetHeight + delta[1]);
+  });
+}
+const gesture = document.querySelector('.gesture-cursor');
+function resetGesture() {
+  gesture.hidden = true;
+  delete desktop.dataset.gesture;
+}
+document.addEventListener('pointermove', event => {
+  if (event.pointerType !== 'mouse') return;
+  const mode = (desktop.classList.contains('holding-penguin') || desktop.classList.contains('holding-sticky')) ? 'carry' :
+    event.target.closest('.window-resizing') ? 'resize' :
+    event.target.closest('.window-moving') ? 'move' : '';
+  if (!mode) {
+    if (!gesture.hidden) resetGesture();
+    return;
+  }
+  desktop.dataset.gesture = mode;
+  gesture.style.left = event.clientX + 'px';
+  gesture.style.top = event.clientY + 'px';
+  gesture.hidden = false;
+});
+for (const event of ['pointerup','pointercancel','lostpointercapture']) {
+  document.addEventListener(event, resetGesture);
 }
 const AudioContextType = window.AudioContext || window.webkitAudioContext;
 const audioContext = AudioContextType ? new AudioContextType({latencyHint:'interactive'}) : null;

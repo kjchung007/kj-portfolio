@@ -203,6 +203,7 @@ export function connectStickyNotes(desktop) {
     const y = event.clientY - draggedNote.y;
     if (!draggedNote.moved && Math.hypot(x,y) < 4) return;
     draggedNote.moved = true;
+    desktop.classList.add('holding-sticky');
     draggedNote.card.style.setProperty('--drag-x', x + 'px');
     draggedNote.card.style.setProperty('--drag-y', y + 'px');
     bin.classList.toggle('drop-ready', overBin(event));
@@ -216,6 +217,7 @@ export function connectStickyNotes(desktop) {
     const {card, moved} = draggedNote;
     const dropped = card.getBoundingClientRect();
     draggedNote = null;
+    desktop.classList.remove('holding-sticky');
     card.style.removeProperty('--drag-x');
     card.style.removeProperty('--drag-y');
     bin.classList.remove('drop-ready');

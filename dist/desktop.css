@@ -59,10 +59,11 @@ button { cursor:pointer }
 .title-bar > span {display:flex; align-items:center; gap:8px; min-width:0}
 .window.active .title-bar { background:var(--green) }
 .window-controls { display:flex; gap:3px }
-.classic,.window-controls button,.taskbar button,.start-menu button,.start-menu a { border:1px solid var(--ink); box-shadow:inset 2px 2px #fff9ef,inset -2px -2px #7b8274; background:var(--shell); padding:8px 12px; font-weight:bold }
-.classic:hover,.window-controls button:hover,.taskbar button:hover { background:#fff0c7 }
+.classic,.window-controls :is(button,a),.taskbar button,.start-menu button,.start-menu a { border:1px solid var(--ink); box-shadow:inset 2px 2px #fff9ef,inset -2px -2px #7b8274; background:var(--shell); padding:8px 12px; font-weight:bold }
+.classic:hover,.window-controls :is(button,a):hover,.taskbar button:hover { background:#fff0c7 }
 .classic:active,.taskbar button[aria-pressed=true] { box-shadow:inset 2px 2px var(--shade),inset -2px -2px #fff9ef; background:#efe8ce }
-.window-controls button { width:26px; min-height:25px; padding:1px; color:#172820; line-height:1 }
+.window-controls :is(button,a) { width:26px; min-height:25px; padding:1px; color:#172820; line-height:1 }
+.window-external { display:grid; place-items:center; text-decoration:none; font-size:1rem }
 .window-controls [data-control=close]:hover { background:var(--coral) }
 .window-body { overflow:auto; overscroll-behavior:contain; padding:24px; background:var(--cream); border:1px solid var(--ink); box-shadow:inset 1px 1px #a79f89; flex:1 }
 .window-body { min-height:0; user-select:text }
@@ -142,12 +143,56 @@ p,li { line-height:1.55 }
   .window:not(.welcome) .window-body { padding:17px }
   .title-bar { cursor:default; touch-action:auto }
   .window-controls [data-control=maximize] { display:none }
-  .window-controls button { width:38px; height:34px }
+  .window-controls :is(button,a) { width:38px; height:34px }
   .taskbar { grid-template-columns:120px minmax(0,1fr) 120px; padding-inline:6px; gap:3px }
   .taskbar .task-label { display:none }
   #start { padding-inline:7px; min-height:34px }
   #tasks button { width:34px }
   .system-tray { gap:5px; padding-left:4px }
+}
+
+.project-window {
+  width:min(var(--project-width,850px),100%); height:min(var(--project-height,590px),calc(100% - 12px));
+  max-width:100%;
+}
+.project-window .window-body { display:flex; flex-direction:column; overflow:hidden; padding:0; box-shadow:none }
+.project-tabs { display:flex; flex:none; gap:3px; padding:5px 7px 0; background:#d9d6c8; border-bottom:1px solid #798478 }
+.project-tabs button { padding:6px 15px; border:1px solid #929586; border-bottom:0; background:#e6e2d2; border-radius:4px 4px 0 0; font-size:.87rem }
+.project-tabs button[aria-selected=true] { position:relative; top:1px; background:#fffaf0; color:#104d39; font-weight:bold }
+.project-site { display:flex; flex-direction:column; flex:1; min-height:0; background:#f8f7ef }
+.project-address { flex:none; padding:5px 12px; font:.77rem 'Courier New',monospace; border-bottom:1px solid #d8d7c8; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.project-site iframe { display:block; width:100%; min-height:0; flex:1; border:0; background:white }
+.project-demo,.project-about { overflow:auto; padding:clamp(12px,3vw,23px) }
+.project-demo video { margin:0 auto; width:auto; max-width:100%; max-height:calc(100dvh - 210px) }
+.window-resize {
+  position:absolute; z-index:1; right:1px; bottom:1px; width:18px; height:18px; border:0; cursor:nwse-resize;
+  touch-action:none; background:repeating-linear-gradient(135deg,transparent 0 2px,#3d5849 2px 3px,#fff8e7 3px 4px);
+  clip-path:polygon(100% 0,100% 100%,0 100%);
+}
+.window-resize:focus-visible { clip-path:none; outline-offset:-2px }
+.window.maximized .window-resize { display:none }
+.desktop[data-gesture] iframe { pointer-events:none }
+.desktop[data-gesture],.desktop[data-gesture] * { cursor:none!important }
+.gesture-cursor {
+  position:fixed; z-index:2147483000; pointer-events:none; width:25px; height:26px;
+  margin:-9px 0 0 -8px; filter:drop-shadow(1px 2px #07192c90);
+}
+.gesture-cursor::before,.gesture-cursor::after {
+  content:''; position:absolute; inset:0;
+  clip-path:polygon(8% 40%,26% 40%,26% 9%,41% 9%,41% 0,55% 0,55% 12%,70% 12%,70% 23%,86% 23%,86% 39%,100% 39%,100% 72%,81% 72%,81% 100%,30% 100%,30% 84%,16% 84%,16% 65%,8% 65%);
+  background:#182e27;
+}
+.gesture-cursor::after { inset:2px 3px 3px; background:#ffdd76 }
+.desktop[data-gesture=resize] .gesture-cursor::before,.desktop[data-gesture=resize] .gesture-cursor::after {
+  clip-path:polygon(0 0,42% 0,30% 13%,75% 61%,100% 37%,100% 100%,40% 100%,64% 75%,15% 29%,0 44%);
+}
+@media (prefers-reduced-motion:no-preference) {
+  .gesture-cursor { animation:pixel-grip .18s steps(3,end) both }
+  @keyframes pixel-grip { from { transform:scale(1.25) rotate(-10deg) } to { transform:scale(1) rotate(0) } }
+}
+@media (max-width:700px) {
+  .window.project-window .window-body { padding:0 }
+  .window-resize { display:none }
 }
 
 .menu-bar { justify-content:space-between }
@@ -316,18 +361,16 @@ p,li { line-height:1.55 }
 @media (prefers-reduced-motion:no-preference) {
   [data-pose=idle] .pet-sprite,[data-pose=sit] .pet-sprite { animation:breathe 2.7s ease-in-out infinite }
   [data-pose=sleep] .pet-sprite { animation:breathe 3.8s ease-in-out infinite }
-  [data-pose=walk] .pet-sprite { animation:waddle .52s steps(2,end) infinite; --stride:1 }
-  [data-pose=walk][data-direction=left] .pet-sprite { --stride:-1 }
+  [data-pose=walk] .pet-sprite {
+    background:url('assets/desktop-pet-walk.png') 0 0 / 400% 100% no-repeat;
+    animation:penguin-stride .55s steps(4,end) infinite;
+  }
+  [data-pose=walk][data-direction=left] .pet-sprite { transform:scaleX(-1) }
   [data-pose=fall] .pet-sprite { animation:tumble .38s ease-in-out infinite alternate }
   [data-pose=drag] .pet-sprite { animation:wobble .6s ease-in-out infinite alternate }
   [data-pose=land] .pet-sprite { animation:land .42s ease-out }
   @keyframes breathe { 50% { transform:scaleY(.957) } }
-  @keyframes waddle {
-    0%,100% { transform:rotate(calc(var(--stride) * -8deg)) translateY(-2px) }
-    25% { transform:translateY(0) scaleY(.95) }
-    50% { transform:rotate(calc(var(--stride) * 9deg)) translateY(-3px) }
-    75% { transform:translateY(0) scaleY(.95) }
-  }
+  @keyframes penguin-stride { to { background-position:133.333333% 0 } }
   @keyframes tumble { from { transform:rotate(-11deg) } to { transform:rotate(9deg) } }
   @keyframes wobble { from { transform:rotate(-4deg) } to { transform:rotate(4deg) } }
   @keyframes land { 38% { transform:translateY(-7px) scale(.96,1.04) } 72% { transform:scale(1.05,.90) } }
