@@ -6,9 +6,9 @@
 <meta name="description" content="Chung Kai Jian’s developer portfolio. Explore selected web and mobile projects from a retro Sandakan desktop.">
 <title>KJ OS · Kai Jian’s portfolio</title>
 <link rel="preload" href="assets/desktop-pet-chat.png" as="image">
-<link rel="stylesheet" href="desktop.css?v=penguin-projects">
+<link rel="stylesheet" href="desktop.css?v=penguin-quota">
 <link rel="stylesheet" href="project-story.css?v=illustrated-projects">
-<script src="desktop.js?v=penguin-projects" type="module"></script>
+<script src="desktop.js?v=penguin-quota" type="module"></script>
 </head>
 <body>
 <a class="skip-link" href="#welcome-heading">Skip to introduction</a>
@@ -43,9 +43,10 @@
         <div class="pet-details" hidden></div>
         <div class="pet-reply-actions" hidden></div>
         <form class="pet-question">
-          <input name="question" aria-label="Your question" placeholder="What did Kai Jian build?" maxlength="350" autocomplete="off" enterkeyhint="send" required>
+          <input name="question" aria-label="Your question" aria-describedby="penguin-privacy" placeholder="What did Kai Jian build?" maxlength="350" autocomplete="off" enterkeyhint="send" required>
           <button class="classic" type="submit">Ask</button>
         </form>
+        <p class="pet-privacy" id="penguin-privacy">Portfolio questions only. Leave private details out.</p>
       </section>
     </div>
   </div>

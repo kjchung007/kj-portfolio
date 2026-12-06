@@ -257,6 +257,9 @@ p,li { line-height:1.55 }
 @media (min-width:701px) {
   .launchers { max-height:95%; overflow:auto; scrollbar-width:none; gap:4px }
   .launcher .pixel-icon { width:clamp(20px,calc((100dvh - 409px)/9),52px); height:clamp(20px,calc((100dvh - 409px)/9),52px) }
+  .launcher { touch-action:none; user-select:none }
+  .launcher-placed { position:fixed; z-index:1 }
+  .launcher-dragging { z-index:2; cursor:grabbing!important }
 }
 .pet-sprite { display:block; width:100%; height:100%; background:url('assets/desktop-pet-poses.png') 2.4% 43% / 417.7% 129.3% no-repeat; image-rendering:pixelated; transform-origin:50% 100%; pointer-events:none }
 .desktop-pet[data-pose=drag] .pet-grab { cursor:grabbing }
@@ -264,6 +267,10 @@ p,li { line-height:1.55 }
 [data-pose=drag] .pet-sprite { background:url('assets/desktop-pet-held.png?v=round') center / 120% auto no-repeat; transform-origin:72% 37% }
 [data-pose=fall] .pet-sprite { background-position:33% 43% }
 [data-pose=sleep] .pet-sprite { background-position:98% 43% }
+.pet-quota-asleep .pet-grab::after {
+  content:'z z'; position:absolute; top:7%; right:0; color:var(--cream); pointer-events:none;
+  font:bold .85rem 'Courier New',monospace; text-shadow:1px 1px var(--ink);
+}
 :is([data-pose=think],[data-pose=answer]) .pet-sprite {
   background:url('assets/desktop-pet-chat.png') 0 0 / 600% 100% no-repeat;
 }
@@ -298,7 +305,8 @@ p,li { line-height:1.55 }
 .speech-chat[data-tail=left] { transform-origin:0 var(--speech-tip) }
 .speech-chat[data-tail=right] { transform-origin:100% var(--speech-tip) }
 .speech-chat[data-tail=top] { transform-origin:var(--speech-tip) 0 }
-.pet-chat-heading { display:flex; align-items:center; justify-content:space-between; gap:8px }
+.pet-chat-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; cursor:grab; touch-action:none; user-select:none }
+.speech.petting-drag .pet-chat-heading { cursor:grabbing }
 .pet-chat-heading strong { font-size:.95rem }
 .pet-chat-close {
   position:relative; flex:none; width:30px; height:30px; border:0; border-radius:5px; background:transparent;
@@ -343,6 +351,7 @@ p,li { line-height:1.55 }
 .pet-question input::placeholder { color:#4d6257; opacity:1 }
 .pet-question button { min-height:36px }
 .pet-question button:disabled { opacity:.55; cursor:wait }
+.pet-privacy { color:#365046; font-size:.7rem; margin:5px 0 0 }
 @media (max-width:700px) {
   .desktop-pet { position:fixed; top:auto!important; left:auto!important; right:8px; bottom:52px; width:62px; height:67px; z-index:2 }
   .pet-grab { cursor:pointer; touch-action:manipulation }
@@ -459,6 +468,7 @@ p,li { line-height:1.55 }
 @media (prefers-reduced-motion:no-preference) {
   [data-pose=idle] .pet-sprite,[data-pose=sit] .pet-sprite { animation:breathe 2.7s ease-in-out infinite }
   [data-pose=sleep] .pet-sprite { animation:breathe 3.8s ease-in-out infinite }
+  .pet-quota-asleep .pet-grab::after { animation:pet-drift 2.5s ease-out infinite }
   [data-pose=walk] .pet-sprite,[data-pose=dash] .pet-sprite {
     background:url('assets/desktop-pet-walk.png') 0 0 / 400% 100% no-repeat;
     animation:penguin-stride .82s steps(4,end) infinite;
@@ -479,6 +489,7 @@ p,li { line-height:1.55 }
   .pet-thinking-dots i:nth-child(2) { animation-delay:.15s }
   .pet-thinking-dots i:nth-child(3) { animation-delay:.30s }
   @keyframes breathe { 50% { transform:scaleY(.957) } }
+  @keyframes pet-drift { 70%,100% { opacity:0; transform:translate(5px,-9px) } }
   @keyframes penguin-stride { to { background-position:133.333333% 0 } }
   @keyframes tumble { from { transform:rotate(-11deg) } to { transform:rotate(9deg) } }
   @keyframes wobble { from { transform:rotate(-4deg) } to { transform:rotate(4deg) } }

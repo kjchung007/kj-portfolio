@@ -1,4 +1,4 @@
-import { portfolioOverview, showAnswerBullets, showPortfolioOverview, splitAnswer } from './pet-replies.js?v=penguin-projects';
+import { showAnswerBullets, showPortfolioOverview, splitAnswer } from './pet-replies.js?v=penguin-quota';
 
 const desktopLines = [
   ['Hiring in Sabah?\nTry Croc on Tree.', 'croc-on-tree'],
@@ -38,6 +38,7 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow) {
   const projectLogo = projectButton.querySelector('img');
   const chat = bubble.querySelector('.pet-chat');
   const closeButton = chat.querySelector('.pet-chat-close');
+  const chatHeading = chat.querySelector('.pet-chat-heading');
   const form = chat.querySelector('.pet-question');
   const input = form.elements.question;
   const send = form.querySelector('[type="submit"]');
@@ -53,6 +54,9 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow) {
   let replyState = 'ready';
   let nextThinkingLine = 0;
   let thinkingTimer;
+  let asleepUntil = 0;
+  let sleepTimer;
+  let chatAnchor, chatDrag;
   let scale = 1;
   let pose = 'idle';
   let until = performance.now() + 3500;
@@ -104,7 +108,7 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow) {
     hideSpeech();
     const now = performance.now();
     nextChat = now + 21000;
-    if (pose !== 'fall') setPose('sit', now, 2200);
+    if (pose !== 'fall' && !asleepUntil) setPose('sit', now, 2200);
     if (restoreFocus) handle.focus({preventScroll:true});
   }
 
@@ -120,7 +124,7 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow) {
     landingLine.hidden = !arrivalMessage;
     landingLine.textContent = arrivalMessage || '';
     bubble.dataset.reply = replyState;
-    setPose(replyState === 'thinking' ? 'think' : 'greet', now, 510);
+    setPose(asleepUntil ? 'sleep' : replyState === 'thinking' ? 'think' : 'greet', now, 510);
     if (replyState === 'thinking') startThinkingLines();
     if (small.matches) positionBubble();
     else {
@@ -130,7 +134,7 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow) {
       positionPet(null);
     }
     if (arrivalMessage) announcement.textContent = arrivalMessage;
-    if (!small.matches || keyboard) input.focus({preventScroll:true});
+    if (!small.matches || keyboard) (asleepUntil ? closeButton : input).focus({preventScroll:true});
   }
 
   function openChat(now, keyboard) {
@@ -194,7 +198,58 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow) {
     setPose(state === 'thinking' ? 'think' : state, performance.now(), 570);
   }
 
+  function sleepUntil(retryAt, message) {
+    const retryTime = Date.parse(retryAt);
+    if (!Number.isFinite(retryTime) || retryTime <= Date.now()) return false;
+    asleepUntil = retryTime;
+    entrance = perch = fall = drag = null;
+    highlight(null);
+    desktop.classList.remove('holding-penguin');
+    if (!small.matches) {
+      feet = desktop.clientHeight;
+      scale = 1;
+      positionPet(null);
+    }
+    setReply('sleep', message);
+    setPose('sleep', performance.now());
+    pet.classList.add('pet-quota-asleep');
+    input.disabled = true;
+    send.textContent = 'Asleep';
+    if (chat.contains(document.activeElement)) closeButton.focus({preventScroll:true});
+    window.clearTimeout(sleepTimer);
+    sleepTimer = window.setTimeout(() => {
+      asleepUntil = 0;
+      input.disabled = false;
+      send.disabled = false;
+      send.textContent = 'Ask';
+      pet.classList.remove('pet-quota-asleep');
+      setReply('ready', 'I’m awake! Ask me about Kai Jian or one of his projects.');
+      setPose('greet', performance.now(), 510);
+    }, retryTime - Date.now());
+    return true;
+  }
+
   closeButton.onclick = () => closeChat(true);
+  chatHeading.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || event.target.closest('button') || chatDrag) return;
+    const panel = bubble.getBoundingClientRect();
+    chatDrag = {id:event.pointerId, dx:event.clientX - panel.left, dy:event.clientY - panel.top};
+    chatHeading.setPointerCapture(event.pointerId);
+    bubble.classList.add('petting-drag');
+  });
+  chatHeading.addEventListener('pointermove', event => {
+    if (chatDrag?.id !== event.pointerId) return;
+    const surface = desktop.getBoundingClientRect();
+    chatAnchor = {left:event.clientX - surface.left - chatDrag.dx, top:event.clientY - surface.top - chatDrag.dy};
+    positionBubble();
+  });
+  for (const type of ['pointerup','pointercancel','lostpointercapture']) {
+    chatHeading.addEventListener(type, event => {
+      if (chatDrag?.id !== event.pointerId) return;
+      chatDrag = null;
+      bubble.classList.remove('petting-drag');
+    });
+  }
   chat.addEventListener('click', event => {
     if (event.target.closest('[data-open]')) closeChat();
   });
@@ -211,18 +266,6 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow) {
     const question = input.value.trim();
     if (!question || send.disabled) return;
     landingLine.hidden = true;
-    const overview = portfolioOverview(question);
-    if (overview) {
-      const summary = /[\u3400-\u9fff]/.test(question)
-        ? '来看看 Kai Jian 和他的作品。'
-        : /^(?:siapa|kenalkan|ceritakan|projek|apa projek|senaraikan)/i.test(question)
-          ? 'Kenali Kai Jian dan lihat projek pilihannya.'
-          : overview === 'intro' ? 'Here’s a quick introduction and a few things he’s built.' : 'Here are three of Kai Jian’s projects to start with.';
-      setReply('answer', summary);
-      showPortfolioOverview(details, actions, projects, overview, question);
-      input.value = '';
-      return;
-    }
     send.disabled = true;
     nextThinkingLine = 1;
     setReply('thinking', thinkingLines[0]);
@@ -237,7 +280,12 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow) {
       const result = await response.json();
       if (response.ok && typeof result.answer === 'string') {
         setReply('answer', result.answer);
+        if (result.overview === 'intro' || result.overview === 'projects') {
+          showPortfolioOverview(details, actions, projects, result.overview, question);
+        }
         if (input.value.trim() === question) input.value = '';
+      } else if (response.status === 429 && result.code === 'daily_limit' && sleepUntil(result.retryAt, result.error)) {
+        return;
       } else {
         setReply('error', result.error || 'My notes got a bit scrambled. Try asking again in a moment.');
       }
@@ -245,7 +293,7 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow) {
       setReply('error', 'My flippers couldn’t reach the chat. Try again, or open Contact.');
     } finally {
       stopThinkingLines();
-      send.disabled = false;
+      send.disabled = Boolean(asleepUntil);
     }
   });
 
@@ -305,13 +353,22 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow) {
     const side = rightRoom >= leftRoom ? 'left' : 'right';
     const sideRoom = Math.max(leftRoom, rightRoom);
     bubble.style.removeProperty('--speech-width');
-    if (!chat.hidden && sideRoom >= 225) bubble.style.setProperty('--speech-width', sideRoom + 'px');
+    if (!chat.hidden && !chatAnchor && sideRoom >= 225) bubble.style.setProperty('--speech-width', sideRoom + 'px');
     const bw = bubble.offsetWidth;
     const bh = bubble.offsetHeight;
     let bx = clamp(center - bw / 2, margin, width - bw - margin);
     let by = top - bh - gap;
     let tail = 'bottom';
-    if (sideRoom >= bw && (!chat.hidden || by < margin)) {
+    if (!chat.hidden && chatAnchor) {
+      bx = clamp(chatAnchor.left, margin, width - bw - margin);
+      by = clamp(chatAnchor.top, margin, height - bh - margin);
+      if (bx >= center) tail = 'left';
+      else if (bx + bw <= center) tail = 'right';
+      else if (by >= mouth) tail = 'top';
+      else if (by + bh > mouth) {
+        by = clamp(top - bh - gap, margin, height - bh - margin);
+      }
+    } else if (sideRoom >= bw && (!chat.hidden || by < margin)) {
       bx = side === 'left' ? left + sprite.width + gap : left - bw - gap;
       by = clamp(mouth - bh * .58, margin, height - bh - margin);
       tail = side;
@@ -439,6 +496,16 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow) {
     lastFrame = now;
     requestAnimationFrame(update);
     if (document.hidden) return;
+    if (asleepUntil) {
+      if (!small.matches) {
+        const height = desktop.clientHeight;
+        if (feet !== height) {
+          feet = height;
+          positionPet(null);
+        }
+      }
+      return;
+    }
     if (small.matches) {
       if (entrance) {
         perch = null;
@@ -495,11 +562,11 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow) {
 
   function wake() {
     lastInput = performance.now();
-    if (pose === 'sleep') setPose('idle', lastInput, 2900);
+    if (pose === 'sleep' && !asleepUntil) setPose('idle', lastInput, 2900);
   }
 
   handle.addEventListener('pointerdown', event => {
-    if (event.button !== 0 || drag || small.matches) return;
+    if (event.button !== 0 || drag || small.matches || asleepUntil) return;
     drag = {id:event.pointerId, x:event.clientX, y:event.clientY, moved:false};
     handle.setPointerCapture(event.pointerId);
   });

@@ -1,7 +1,8 @@
 const desktop = document.querySelector('#desktop');
 import { musicMarkup, connectMusic } from './music.js';
 import { utilityMarkup, connectUtility, connectStickyNotes } from './utilities.js?v=project-browser';
-import { connectPet } from './pet.js?v=penguin-projects';
+import { connectPet } from './pet.js?v=penguin-quota';
+import { connectDesktopIconDragging } from './desktop-drag.js';
 import { connectWallpaper } from './wallpaper.js?v=living-desktop';
 import { projectStory } from './project-story.js?v=illustrated-projects';
 const tasks = document.querySelector('#tasks');
@@ -83,6 +84,7 @@ launchers.innerHTML = appLinks('launcher') +
   `<a class="launcher" href="${github}" target="_blank" rel="noopener"><img class="pixel-icon github-mark" src="assets/github-mark.svg" alt=""><span>GitHub</span></a>`;
 startMenu.innerHTML = appLinks('start-item');
 connectStickyNotes(desktop);
+connectDesktopIconDragging(desktop, launchers, mobile);
 function setStart(open) {
   startMenu.hidden = !open;
   start.setAttribute('aria-expanded', String(open));
