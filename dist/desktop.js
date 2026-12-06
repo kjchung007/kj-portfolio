@@ -1,7 +1,7 @@
 const desktop = document.querySelector('#desktop');
 import { musicMarkup, connectMusic } from './music.js';
 import { utilityMarkup, connectUtility, connectStickyNotes } from './utilities.js?v=project-browser';
-import { connectPet } from './pet.js?v=living-desktop';
+import { connectPet } from './pet.js?v=penguin-chat';
 import { connectWallpaper } from './wallpaper.js?v=living-desktop';
 import { projectStory } from './project-story.js?v=illustrated-projects';
 const tasks = document.querySelector('#tasks');

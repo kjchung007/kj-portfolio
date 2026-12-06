@@ -34,6 +34,12 @@ export function connectPet(desktop, getWindows, projects) {
   const speechCopy = bubble.querySelector('.speech-copy');
   const projectButton = bubble.querySelector('.speech-project');
   const projectLogo = projectButton.querySelector('img');
+  const chat = bubble.querySelector('.pet-chat');
+  const closeButton = chat.querySelector('.pet-chat-close');
+  const form = chat.querySelector('.pet-question');
+  const input = form.elements.question;
+  const send = form.querySelector('[type="submit"]');
+  const answer = chat.querySelector('.pet-answer');
   const announcement = desktop.querySelector('.pet-announcement');
   const small = matchMedia('(max-width: 700px)');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -56,6 +62,7 @@ export function connectPet(desktop, getWindows, projects) {
   }
 
   function say(message, now, projectId) {
+    speechCopy.hidden = false;
     speechCopy.textContent = message;
     const project = projects.get(projectId);
     projectButton.hidden = !project;
@@ -74,6 +81,77 @@ export function connectPet(desktop, getWindows, projects) {
     bubble.hidden = true;
     speechEnd = 0;
   }
+
+  function closeChat(restoreFocus = false) {
+    if (chat.hidden) return;
+    chat.hidden = true;
+    bubble.classList.remove('speech-chat');
+    handle.setAttribute('aria-expanded', 'false');
+    hideSpeech();
+    const now = performance.now();
+    nextChat = now + 21000;
+    setPose('sit', now, 2200);
+    if (restoreFocus) handle.focus({preventScroll:true});
+  }
+
+  function openChat(now, keyboard) {
+    speechCopy.hidden = true;
+    projectButton.hidden = true;
+    speechEnd = 0;
+    handle.setAttribute('aria-expanded', 'true');
+    bubble.classList.add('speech-chat');
+    chat.hidden = false;
+    bubble.hidden = false;
+    const edge = perch && roof(perch.state);
+    if (!small.matches) {
+      if (!edge || edge.top < bubble.offsetHeight + HEIGHT + 16) {
+        perch = null;
+        fall = null;
+        scale = 1;
+        feet = desktop.clientHeight;
+      }
+      if (x === undefined) x = desktop.clientWidth * .82;
+      positionPet(perch ? edge : null);
+    }
+    setPose('sit', now, 0);
+    if (!small.matches || keyboard) input.focus({preventScroll:true});
+  }
+
+  closeButton.onclick = () => closeChat(true);
+  pet.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || chat.hidden) return;
+    event.stopPropagation();
+    closeChat(true);
+  });
+  document.addEventListener('pointerdown', event => {
+    if (!pet.contains(event.target)) closeChat();
+  });
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const question = input.value.trim();
+    if (!question || send.disabled) return;
+    send.disabled = true;
+    answer.textContent = 'Thinking…';
+    try {
+      const response = await fetch('/api/ask', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({question}),
+        signal:AbortSignal.timeout(18000)
+      });
+      const result = await response.json();
+      if (response.ok && typeof result.answer === 'string') {
+        answer.textContent = result.answer;
+        if (input.value.trim() === question) input.value = '';
+      } else {
+        answer.textContent = result.error || 'I couldn’t get an answer. Try again in a moment.';
+      }
+    } catch {
+      answer.textContent = 'I couldn’t reach the chat. Try again, or open Contact.';
+    } finally {
+      send.disabled = false;
+    }
+  });
 
   function roof(state) {
     if (state.status !== 'open' || state.el.hidden || state.el.classList.contains('maximized')) return null;
@@ -118,6 +196,32 @@ export function connectPet(desktop, getWindows, projects) {
     let bx = clamp(x - bw / 2, 6, width - bw - 6);
     let by = top - bh - 12;
     let tail = 'bottom';
+    if (!chat.hidden) {
+      by = clamp(by, 5, height - bh - 5);
+      const windows = getWindows().filter(state => state.status === 'open' && !state.el.hidden)
+        .map(({el}) => ({left:el.offsetLeft, right:el.offsetLeft + el.offsetWidth,
+          top:el.offsetTop, bottom:el.offsetTop + el.offsetHeight}));
+      const xs = [bx, ...windows.flatMap(win => [win.left - bw - 8, win.right + 8])];
+      const ys = [by, ...windows.flatMap(win => [win.top - bh - 8, win.bottom + 8])];
+      let best = Infinity;
+      let placement;
+      for (const left of xs) {
+        for (const upper of ys) {
+          if (left < 6 || left + bw > width - 6 || upper < 5 || upper + bh > height - 5) continue;
+          if (windows.some(win => left < win.right && left + bw > win.left && upper < win.bottom && upper + bh > win.top)) continue;
+          if (left < x + half + 4 && left + bw > x - half - 4 && upper + bh > top - 6) continue;
+          const distance = Math.hypot(left - bx, upper - by);
+          if (distance >= best) continue;
+          best = distance;
+          placement = {left, upper};
+        }
+      }
+      if (placement) {
+        bx = placement.left;
+        by = placement.upper;
+        if (by + bh > top - 6) tail = bx >= x ? 'left' : 'right';
+      }
+    }
     if (by < 4) {
       by = clamp(top, 5, height - bh - 5);
       if (edge && edge.top >= bh + 8) {
@@ -256,6 +360,19 @@ export function connectPet(desktop, getWindows, projects) {
     requestAnimationFrame(update);
     if (small.matches || document.hidden) return;
     if (x === undefined) x = desktop.clientWidth * .82;
+    if (!chat.hidden) {
+      const edge = perch && roof(perch.state);
+      if (edge) {
+        x = edge.left + perch.offset;
+        feet = edge.top + 1;
+      } else {
+        perch = null;
+        scale = 1;
+        feet = desktop.clientHeight;
+      }
+      positionPet(edge);
+      return;
+    }
     if (speechEnd && (bubble.matches(':hover') || bubble.contains(document.activeElement))) {
       speechEnd = Math.max(speechEnd, now + 1300);
       until = Math.max(until, speechEnd);
@@ -275,7 +392,7 @@ export function connectPet(desktop, getWindows, projects) {
   }
 
   handle.addEventListener('pointerdown', event => {
-    if (event.button !== 0 || drag) return;
+    if (event.button !== 0 || drag || small.matches) return;
     drag = {id:event.pointerId, x:event.clientX, y:event.clientY, moved:false};
     handle.setPointerCapture(event.pointerId);
   });
@@ -285,6 +402,7 @@ export function connectPet(desktop, getWindows, projects) {
     if (!drag.moved) {
       drag.moved = true;
       perch = null;
+      closeChat();
       hideSpeech();
       setPose('drag', performance.now());
       desktop.classList.add('holding-penguin');
@@ -319,12 +437,12 @@ export function connectPet(desktop, getWindows, projects) {
     const now = performance.now();
     if (event.detail && now < ignoreClickUntil) return;
     wake();
-    if (perch) sitOnWindow(now);
-    else if (pose !== 'fall') talkOnDesktop(now);
+    if (chat.hidden) openChat(now, event.detail === 0);
+    else closeChat(true);
   };
   for (const type of ['pointerdown','pointermove','keydown']) document.addEventListener(type, wake, {passive:true});
   reduced.addEventListener('change', () => {
-    if (reduced.matches && pose === 'walk') {
+    if (chat.hidden && reduced.matches && pose === 'walk') {
       const now = performance.now();
       if (perch) sitOnWindow(now);
       else setPose('idle', now, 2300);
