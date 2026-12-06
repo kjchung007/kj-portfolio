@@ -1,6 +1,7 @@
 const desktop = document.querySelector('#desktop');
 import { musicMarkup, connectMusic } from './music.js';
 import { utilityMarkup, connectUtility, connectStickyNotes } from './utilities.js?v=utility-redesign';
+import { connectPet } from './pet.js?v=roaming-penguin';
 const tasks = document.querySelector('#tasks');
 const start = document.querySelector('#start');
 const startMenu = document.querySelector('#start-menu');
@@ -441,90 +442,7 @@ navigator.getBattery?.().then(battery => {
   battery.addEventListener('chargingchange', updateBattery);
 }).catch(() => {});
 
-const pet = document.querySelector('.desktop-pet');
-const speech = pet.querySelector('.speech');
-const lines = [
-  'Hiring someone in Sabah? Check out Croc on Tree.',
-  'Looking for a job in Sabah? Try the Croc on Tree job board.',
-  'Want to make your own lo-fi music? Give Lofee a try.',
-  'Need something to listen to? Open Music.'
-];
-let nextLine = 0;
-let lastActivity = performance.now();
-let drag = null;
-let suppressClick = false;
-let releaseTimer, speechTimer;
-function say(message) {
-  speech.textContent = message;
-  speech.hidden = false;
-  clearTimeout(speechTimer);
-  speechTimer = setTimeout(() => { speech.hidden = true; },4200);
-}
-function wake() {
-  lastActivity = performance.now();
-  if (pet.dataset.pose === 'sleep') pet.dataset.pose = 'idle';
-}
-function movePet(x,y) {
-  const left = Math.max(0,Math.min(x,desktop.clientWidth-pet.offsetWidth));
-  const top = Math.max(0,Math.min(y,desktop.clientHeight-pet.offsetHeight));
-  pet.style.left = left+'px';
-  pet.style.top = top+'px';
-  pet.style.right = 'auto';
-  pet.style.bottom = 'auto';
-  pet.classList.toggle('speech-below',top < 65);
-  pet.classList.toggle('speech-right',left < 120);
-}
-pet.addEventListener('pointerdown', event => {
-  if (event.button !== 0 || drag) return;
-  clearTimeout(releaseTimer);
-  drag = { id:event.pointerId, startX:event.clientX, startY:event.clientY, moved:false };
-  speech.hidden = true;
-  pet.setPointerCapture(event.pointerId);
-  pet.dataset.pose = 'drag';
-});
-pet.addEventListener('pointermove', event => {
-  if (!drag || drag.id !== event.pointerId) return;
-  if (Math.hypot(event.clientX-drag.startX,event.clientY-drag.startY) > 4 && !drag.moved) {
-    drag.moved = true;
-    desktop.classList.add('holding-penguin');
-  }
-  if (!drag.moved) return;
-  const box = desktop.getBoundingClientRect();
-  // The closed hand leads from the upper back. The feet hang below it.
-  movePet(event.clientX-box.left-pet.offsetWidth*.72,event.clientY-box.top-pet.offsetHeight*.37);
-});
-function dropPet(event) {
-  if (!drag || drag.id !== event.pointerId) return;
-  const moved = drag.moved;
-  drag = null;
-  desktop.classList.remove('holding-penguin');
-  wake();
-  suppressClick = moved;
-  if (moved) setTimeout(() => { suppressClick = false; },0);
-  pet.dataset.pose = moved ? 'land' : 'idle';
-  releaseTimer = setTimeout(() => { pet.dataset.pose = 'idle'; },440);
-}
-for (const type of ['pointerup','pointercancel','lostpointercapture']) pet.addEventListener(type,dropPet);
-pet.onclick = () => {
-  if (suppressClick) return;
-  wake();
-  say('Hi there!');
-};
-for (const type of ['pointerdown','pointermove','keydown','touchstart']) document.addEventListener(type,wake,{passive:true});
-setInterval(() => {
-  if (!document.hidden && !drag && performance.now()-lastActivity >= 60000) {
-    pet.dataset.pose = 'sleep';
-    speech.hidden = true;
-  }
-},1000);
-setInterval(() => {
-  if (!document.hidden && !mobile.matches && !drag && pet.dataset.pose === 'idle' && !active?.el.classList.contains('maximized')) {
-    say(lines[nextLine++ % lines.length]);
-  }
-},26000);
-window.addEventListener('resize', () => {
-  if (pet.style.left && !mobile.matches) movePet(pet.offsetLeft,pet.offsetTop);
-});
+connectPet(desktop, () => [...windows.values()]);
 register('welcome',document.querySelector('#window-welcome'));
 openWindow('welcome',null,false);
 function openLinkedWindow() {
