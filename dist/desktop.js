@@ -403,12 +403,22 @@ for (const event of ['pointerup','pointercancel','lostpointercapture']) {
 }
 const AudioContextType = window.AudioContext || window.webkitAudioContext;
 const audioContext = AudioContextType ? new AudioContextType({latencyHint:'interactive'}) : null;
+const letterEffects = ['key-letter-1', 'key-letter-2', 'key-letter-3', 'key-letter-4'];
+const specialKeys = new Map([
+  [' ', 'key-space'], ['Spacebar', 'key-space'], ['Enter', 'key-enter'],
+  ['Backspace', 'key-backspace'], ['Delete', 'key-delete'], ['Tab', 'key-tab'],
+  ['Shift', 'key-modifier'], ['Control', 'key-modifier'], ['Alt', 'key-modifier'],
+  ['AltGraph', 'key-modifier'], ['Meta', 'key-modifier'], ['CapsLock', 'key-modifier'],
+  ['ArrowLeft', 'key-tab'], ['ArrowRight', 'key-tab'], ['ArrowUp', 'key-tab'], ['ArrowDown', 'key-tab'],
+  ['Home', 'key-tab'], ['End', 'key-tab']
+]);
+const keyboardEffects = new Set([...letterEffects, ...specialKeys.values(), 'key-release']);
 const effects = new Map();
-for (const action of ['click', 'minimize', 'maximize', 'close']) {
+for (const action of ['click', 'minimize', 'maximize', 'close', ...keyboardEffects]) {
   const url = `assets/audio/${action}.wav`;
   const audio = new Audio(url);
   audio.preload = 'auto';
-  audio.volume = .45;
+  audio.volume = keyboardEffects.has(action) ? .62 : .45;
   const effect = { audio, buffer:null };
   effects.set(action, effect);
   if (audioContext) {
@@ -426,7 +436,7 @@ function playTap(action = 'click') {
     const source = audioContext.createBufferSource();
     const volume = audioContext.createGain();
     source.buffer = buffer;
-    volume.gain.value = .45;
+    volume.gain.value = audio.volume;
     source.connect(volume).connect(audioContext.destination);
     source.onended = () => { source.disconnect(); volume.disconnect(); };
     source.start();
@@ -443,6 +453,55 @@ function playPress(target) {
   else if (task && windows.get(task.dataset.task) === active) playTap('minimize');
   else if (target === desktop || target.closest('button, a, summary, input[type=checkbox]')) playTap();
 }
+
+const textField = 'textarea, input:is([type=text],[type=search],[type=email],[type=url],[type=tel],[type=password],:not([type]))';
+const recentTextKeys = new WeakMap();
+let lastLetter = -1;
+let lastEnter;
+
+function isTypingTarget(target) {
+  return target instanceof HTMLElement && !target.readOnly && !target.disabled &&
+    (target.matches(textField) || target.isContentEditable);
+}
+
+function typingEffect(event) {
+  if (event.isComposing) return null;
+  const special = specialKeys.get(event.key);
+  if (special) return special;
+  const shortcut = (event.ctrlKey || event.metaKey) && !event.getModifierState('AltGraph');
+  return !shortcut && [...event.key].length === 1 ? 'letter' : null;
+}
+
+function playTypingEffect(effect) {
+  if (!soundOn) return;
+  if (effect === 'letter') {
+    lastLetter = (lastLetter + 1 + Math.floor(Math.random() * (letterEffects.length - 1))) % letterEffects.length;
+    effect = letterEffects[lastLetter];
+  }
+  playTap(effect);
+}
+
+// Web Audio starts on the physical strike. beforeinput covers touch keyboards
+// that insert text without sending a usable keydown.
+desktop.addEventListener('keydown', event => {
+  if (!isTypingTarget(event.target)) return;
+  const effect = typingEffect(event);
+  if (!effect) return;
+  if (effect !== 'key-modifier' && effect !== 'key-tab') recentTextKeys.set(event.target, event.timeStamp);
+  if (effect === 'key-enter') lastEnter = {form:event.target.form, time:event.timeStamp};
+  if (!event.repeat) playTypingEffect(effect);
+}, true);
+desktop.addEventListener('keyup', event => {
+  if (isTypingTarget(event.target) && typingEffect(event)) playTypingEffect('key-release');
+}, true);
+desktop.addEventListener('beforeinput', event => {
+  if (!isTypingTarget(event.target) || event.isComposing ||
+      event.timeStamp - (recentTextKeys.get(event.target) ?? -Infinity) < 80) return;
+  if (event.inputType === 'insertText' && event.data) playTypingEffect(event.data === ' ' ? 'key-space' : 'letter');
+  else if (event.inputType === 'deleteContentBackward') playTypingEffect('key-backspace');
+  else if (event.inputType === 'deleteContentForward') playTypingEffect('key-delete');
+  else if (event.inputType === 'insertLineBreak' || event.inputType === 'insertParagraph') playTypingEffect('key-enter');
+});
 
 const selectionBox = desktop.querySelector('.desktop-selection');
 const desktopIcons = [...launchers.querySelectorAll('.launcher')];
@@ -502,7 +561,9 @@ document.addEventListener('pointerdown', event => {
   if (!event.target.closest('#start, #start-menu')) setStart(false);
 });
 document.addEventListener('click', async event => {
-  if (event.detail === 0 && event.target !== desktop) playPress(event.target);
+  const submitFromEditor = lastEnter?.form && lastEnter.form === event.target.closest('button')?.form &&
+    event.timeStamp - lastEnter.time < 120;
+  if (event.detail === 0 && event.target !== desktop && !submitFromEditor) playPress(event.target);
   const launch = event.target.closest('[data-open]');
   const control = event.target.closest('[data-control]');
   const task = event.target.closest('[data-task]');
