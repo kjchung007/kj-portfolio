@@ -27,7 +27,7 @@ const HEIGHT = 82;
 const WALK_SPEED = 53;
 const lastFor = text => Math.max(9500, text.length * 100);
 
-export function connectPet(desktop, getWindows, projects) {
+export function connectPet(desktop, getWindows, projects, minimizeWindow) {
   const pet = desktop.querySelector('.desktop-pet');
   const handle = pet.querySelector('.pet-grab');
   const bubble = pet.querySelector('.speech');
@@ -40,10 +40,15 @@ export function connectPet(desktop, getWindows, projects) {
   const input = form.elements.question;
   const send = form.querySelector('[type="submit"]');
   const answer = chat.querySelector('.pet-answer');
+  const landingLine = chat.querySelector('.pet-landing-line');
+  const thinkingDots = chat.querySelector('.pet-thinking-dots');
   const announcement = desktop.querySelector('.pet-announcement');
   const small = matchMedia('(max-width: 700px)');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let x, feet, perch, drag, fall, target, dropHighlight;
+  let x, feet, perch, drag, fall, target, dropHighlight, entrance;
+  let replyState = 'ready';
+  let nextThinkingLine = 0;
+  let thinkingTimer;
   let scale = 1;
   let pose = 'idle';
   let until = performance.now() + 3500;
@@ -73,6 +78,7 @@ export function connectPet(desktop, getWindows, projects) {
       projectButton.title = 'Open ' + project.name;
     } else delete projectButton.dataset.open;
     bubble.hidden = false;
+    pet.classList.add('pet-speaking');
     announcement.textContent = message;
     speechEnd = now + lastFor(message);
   }
@@ -80,21 +86,26 @@ export function connectPet(desktop, getWindows, projects) {
   function hideSpeech() {
     bubble.hidden = true;
     speechEnd = 0;
+    pet.classList.remove('pet-speaking');
   }
 
   function closeChat(restoreFocus = false) {
-    if (chat.hidden) return;
+    if (chat.hidden && !entrance) return;
+    entrance = null;
     chat.hidden = true;
     bubble.classList.remove('speech-chat');
+    pet.classList.remove('pet-chat-active');
+    stopThinkingLines();
     handle.setAttribute('aria-expanded', 'false');
     hideSpeech();
     const now = performance.now();
     nextChat = now + 21000;
-    setPose('sit', now, 2200);
+    if (pose !== 'fall') setPose('sit', now, 2200);
     if (restoreFocus) handle.focus({preventScroll:true});
   }
 
-  function openChat(now, keyboard) {
+  function revealChat(now, keyboard, arrivalMessage) {
+    entrance = null;
     speechCopy.hidden = true;
     projectButton.hidden = true;
     speechEnd = 0;
@@ -102,24 +113,81 @@ export function connectPet(desktop, getWindows, projects) {
     bubble.classList.add('speech-chat');
     chat.hidden = false;
     bubble.hidden = false;
-    const edge = perch && roof(perch.state);
-    if (!small.matches) {
-      if (!edge || edge.top < bubble.offsetHeight + HEIGHT + 16) {
-        perch = null;
-        fall = null;
-        scale = 1;
-        feet = desktop.clientHeight;
-      }
-      if (x === undefined) x = desktop.clientWidth * .82;
-      positionPet(perch ? edge : null);
+    landingLine.hidden = !arrivalMessage;
+    landingLine.textContent = arrivalMessage || '';
+    bubble.dataset.reply = replyState;
+    setPose(replyState === 'thinking' ? 'think' : 'greet', now, 510);
+    if (replyState === 'thinking') startThinkingLines();
+    if (small.matches) positionBubble();
+    else {
+      fall = null;
+      scale = 1;
+      feet = desktop.clientHeight;
+      positionPet(null);
     }
-    setPose('sit', now, 0);
+    if (arrivalMessage) announcement.textContent = arrivalMessage;
     if (!small.matches || keyboard) input.focus({preventScroll:true});
+  }
+
+  function openChat(now, keyboard) {
+    if (x === undefined) x = desktop.clientWidth * .82;
+    pet.classList.add('pet-chat-active');
+    if (small.matches || (!perch && pose !== 'fall')) {
+      revealChat(now, keyboard);
+      return;
+    }
+    hideSpeech();
+    entrance = {keyboard, message:'Whew! That window has a very ambitious diving board.', phase:'drop'};
+    const state = perch?.state;
+    const edge = state && roof(state);
+    if (edge) {
+      const runway = WIDTH / 2 + 10;
+      const exits = [
+        {direction:-1, room:edge.left, goal:edge.left - WIDTH * .29},
+        {direction:1, room:desktop.clientWidth - edge.left - edge.width, goal:edge.left + edge.width + WIDTH * .29}
+      ].filter(exit => exit.room >= runway).sort((a,b) => Math.abs(a.goal - x) - Math.abs(b.goal - x));
+      if (!exits.length) {
+        entrance.phase = 'clear';
+        entrance.state = state;
+        entrance.message = 'One window tucked away, one penguin safely on the ground.';
+        minimizeWindow(state);
+        setPose('brace', now);
+      } else if (!reduced.matches) {
+        const exit = exits[0];
+        Object.assign(entrance, {phase:'dash', start:now, from:x, ...exit,
+          duration:clamp(Math.abs(exit.goal - x) * 1.1, 150, 420)});
+        pet.dataset.direction = exit.direction < 0 ? 'left' : 'right';
+        setPose('dash', now);
+      }
+    }
+    if (entrance.phase === 'drop' && pose !== 'fall') dropToFloor(now);
+  }
+
+  const thinkingLines = ['Studying KJ’s project notes…', 'Flipping through KJ’s files…', 'Putting the clues together…'];
+  function startThinkingLines() {
+    if (thinkingTimer || document.hidden) return;
+    thinkingTimer = window.setInterval(() => {
+      answer.textContent = thinkingLines[nextThinkingLine++ % thinkingLines.length];
+    }, 3200);
+  }
+
+  function stopThinkingLines() {
+    window.clearInterval(thinkingTimer);
+    thinkingTimer = undefined;
+  }
+
+  function setReply(state, message) {
+    replyState = state;
+    bubble.dataset.reply = state;
+    thinkingDots.hidden = state !== 'thinking';
+    answer.textContent = message;
+    if (chat.hidden) return;
+    setPose(state === 'thinking' ? 'think' : state, performance.now(), 570);
   }
 
   closeButton.onclick = () => closeChat(true);
   pet.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || chat.hidden) return;
+    if (event.key !== 'Escape' || (chat.hidden && !entrance)) return;
     event.stopPropagation();
     closeChat(true);
   });
@@ -131,7 +199,10 @@ export function connectPet(desktop, getWindows, projects) {
     const question = input.value.trim();
     if (!question || send.disabled) return;
     send.disabled = true;
-    answer.textContent = 'Thinking…';
+    landingLine.hidden = true;
+    nextThinkingLine = 1;
+    setReply('thinking', thinkingLines[0]);
+    startThinkingLines();
     try {
       const response = await fetch('/api/ask', {
         method:'POST',
@@ -141,14 +212,15 @@ export function connectPet(desktop, getWindows, projects) {
       });
       const result = await response.json();
       if (response.ok && typeof result.answer === 'string') {
-        answer.textContent = result.answer;
+        setReply('answer', result.answer);
         if (input.value.trim() === question) input.value = '';
       } else {
-        answer.textContent = result.error || 'I couldn’t get an answer. Try again in a moment.';
+        setReply('error', result.error || 'My notes got a bit scrambled. Try asking again in a moment.');
       }
     } catch {
-      answer.textContent = 'I couldn’t reach the chat. Try again, or open Contact.';
+      setReply('error', 'My flippers couldn’t reach the chat. Try again, or open Contact.');
     } finally {
+      stopThinkingLines();
       send.disabled = false;
     }
   });
@@ -188,68 +260,52 @@ export function connectPet(desktop, getWindows, projects) {
     pet.style.setProperty('--pet-size', String(scale));
     pet.style.left = (x - half) + 'px';
     pet.style.top = (feet - HEIGHT * scale) + 'px';
-    if (bubble.hidden) return;
+    pet.classList.toggle('pet-grounded', !edge && feet >= height - 1);
+    positionBubble();
+  }
 
+  function positionBubble() {
+    if (bubble.hidden) return;
+    const surface = desktop.getBoundingClientRect();
+    const sprite = handle.getBoundingClientRect();
+    const left = sprite.left - surface.left;
+    const top = sprite.top - surface.top;
+    const width = desktop.clientWidth;
+    const height = desktop.clientHeight;
+    const center = left + sprite.width / 2;
+    const mouth = top + sprite.height * .51;
+    const gap = 12;
+    const margin = 6;
+    const leftRoom = left - gap - margin;
+    const rightRoom = width - left - sprite.width - gap - margin;
+    const side = rightRoom >= leftRoom ? 'left' : 'right';
+    const sideRoom = Math.max(leftRoom, rightRoom);
+    bubble.style.removeProperty('--speech-width');
+    if (!chat.hidden && sideRoom >= 225) bubble.style.setProperty('--speech-width', sideRoom + 'px');
     const bw = bubble.offsetWidth;
     const bh = bubble.offsetHeight;
-    const top = feet - HEIGHT * scale;
-    let bx = clamp(x - bw / 2, 6, width - bw - 6);
-    let by = top - bh - 12;
+    let bx = clamp(center - bw / 2, margin, width - bw - margin);
+    let by = top - bh - gap;
     let tail = 'bottom';
-    if (!chat.hidden) {
-      by = clamp(by, 5, height - bh - 5);
-      const windows = getWindows().filter(state => state.status === 'open' && !state.el.hidden)
-        .map(({el}) => ({left:el.offsetLeft, right:el.offsetLeft + el.offsetWidth,
-          top:el.offsetTop, bottom:el.offsetTop + el.offsetHeight}));
-      const xs = [bx, ...windows.flatMap(win => [win.left - bw - 8, win.right + 8])];
-      const ys = [by, ...windows.flatMap(win => [win.top - bh - 8, win.bottom + 8])];
-      let best = Infinity;
-      let placement;
-      for (const left of xs) {
-        for (const upper of ys) {
-          if (left < 6 || left + bw > width - 6 || upper < 5 || upper + bh > height - 5) continue;
-          if (windows.some(win => left < win.right && left + bw > win.left && upper < win.bottom && upper + bh > win.top)) continue;
-          if (left < x + half + 4 && left + bw > x - half - 4 && upper + bh > top - 6) continue;
-          const distance = Math.hypot(left - bx, upper - by);
-          if (distance >= best) continue;
-          best = distance;
-          placement = {left, upper};
-        }
-      }
-      if (placement) {
-        bx = placement.left;
-        by = placement.upper;
-        if (by + bh > top - 6) tail = bx >= x ? 'left' : 'right';
-      }
-    }
-    if (by < 4) {
-      by = clamp(top, 5, height - bh - 5);
-      if (edge && edge.top >= bh + 8) {
-        const beside = x + half + bw + 12 <= width ? x + half + 8 : x - half - bw - 8;
-        bx = clamp(beside, 6, width - bw - 6);
-        by = edge.top - bh - 4;
-        tail = bx >= x ? 'left' : 'right';
-      } else if (edge && edge.left >= bw + 14) {
-        bx = edge.left - bw - 12;
-        tail = 'right';
-      } else if (edge && width - edge.left - edge.width >= bw + 14) {
-        bx = edge.left + edge.width + 12;
-        tail = 'left';
-      } else {
-        bx = clamp(x + half + 12, 6, width - bw - 6);
-        by = 4;
-        tail = bx >= x ? 'left' : 'right';
-      }
+    if (sideRoom >= bw && (!chat.hidden || by < margin)) {
+      bx = side === 'left' ? left + sprite.width + gap : left - bw - gap;
+      by = clamp(mouth - bh * .58, margin, height - bh - margin);
+      tail = side;
+    } else if (by < margin && top + sprite.height + gap + bh <= height - margin) {
+      by = top + sprite.height + gap;
+      tail = 'top';
+    } else {
+      by = clamp(by, margin, height - bh - margin);
     }
     bubble.dataset.tail = tail;
-    const tip = tail === 'bottom' ? clamp(x - bx, 13, bw - 13) : clamp(top + HEIGHT * scale * .45 - by, 12, bh - 12);
+    const tip = tail === 'left' || tail === 'right' ? clamp(mouth - by, 13, bh - 13) : clamp(center - bx, 13, bw - 13);
     bubble.style.setProperty('--speech-tip', tip + 'px');
-    bubble.style.left = (bx - x + half) + 'px';
+    bubble.style.left = (bx - left) + 'px';
     bubble.style.top = (by - top) + 'px';
   }
 
   function land(now) {
-    setPose('land', now, 440);
+    setPose('land', now, entrance ? 270 : 440);
   }
 
   function dropToFloor(now, direction = 0) {
@@ -263,7 +319,7 @@ export function connectPet(desktop, getWindows, projects) {
       return;
     }
     fall = {start:now, x, feet, scale, distance:height - feet, direction};
-    fall.duration = clamp(Math.sqrt(fall.distance / 690) * 1000, 240, 1000);
+    fall.duration = clamp(Math.sqrt(fall.distance / (entrance ? 1500 : 690)) * 1000, 240, entrance ? 620 : 1000);
     setPose('fall', now);
   }
 
@@ -358,19 +414,46 @@ export function connectPet(desktop, getWindows, projects) {
     const delta = Math.min(40, now - lastFrame) / 1000 * WALK_SPEED;
     lastFrame = now;
     requestAnimationFrame(update);
-    if (small.matches || document.hidden) return;
-    if (x === undefined) x = desktop.clientWidth * .82;
-    if (!chat.hidden) {
-      const edge = perch && roof(perch.state);
-      if (edge) {
-        x = edge.left + perch.offset;
-        feet = edge.top + 1;
-      } else {
+    if (document.hidden) return;
+    if (small.matches) {
+      if (entrance) {
         perch = null;
-        scale = 1;
-        feet = desktop.clientHeight;
+        fall = null;
+        revealChat(now, entrance.keyboard);
       }
-      positionPet(edge);
+      if (!chat.hidden && pose !== 'think' && now >= until && pose !== 'sit') setPose('sit', now);
+      return;
+    }
+    if (x === undefined) x = desktop.clientWidth * .82;
+    if (entrance) {
+      if (entrance.phase === 'dash') {
+        const progress = reduced.matches ? 1 : clamp((now - entrance.start) / entrance.duration, 0, 1);
+        x = entrance.from + (entrance.goal - entrance.from) * progress;
+        if (progress === 1) {
+          entrance.phase = 'drop';
+          dropToFloor(now, entrance.direction);
+        }
+      }
+      if (entrance.phase === 'clear' && !entrance.state.minimising) {
+        entrance.phase = 'drop';
+        dropToFloor(now);
+      }
+      if (entrance.phase === 'drop') {
+        if (pose === 'fall' && reduced.matches) {
+          feet = desktop.clientHeight;
+          scale = 1;
+          land(now);
+        } else if (pose === 'fall') roam(now, delta);
+        if (pose === 'land' && (reduced.matches || now >= until)) {
+          revealChat(now, entrance.keyboard, entrance.message);
+          return;
+        }
+      }
+      positionPet(perch && roof(perch.state));
+      return;
+    }
+    if (!chat.hidden) {
+      if (pose !== 'think' && now >= until && pose !== 'sit') setPose('sit', now);
       return;
     }
     if (speechEnd && (bubble.matches(':hover') || bubble.contains(document.activeElement))) {
@@ -437,7 +520,7 @@ export function connectPet(desktop, getWindows, projects) {
     const now = performance.now();
     if (event.detail && now < ignoreClickUntil) return;
     wake();
-    if (chat.hidden) openChat(now, event.detail === 0);
+    if (chat.hidden && !entrance) openChat(now, event.detail === 0);
     else closeChat(true);
   };
   for (const type of ['pointerdown','pointermove','keydown']) document.addEventListener(type, wake, {passive:true});
@@ -447,6 +530,21 @@ export function connectPet(desktop, getWindows, projects) {
       if (perch) sitOnWindow(now);
       else setPose('idle', now, 2300);
     }
+  });
+  const repositionChat = () => {
+    if (chat.hidden) return;
+    if (small.matches) positionBubble();
+    else {
+      feet = desktop.clientHeight;
+      positionPet(null);
+    }
+  };
+  const chatLayout = new ResizeObserver(repositionChat);
+  chatLayout.observe(desktop);
+  chatLayout.observe(bubble);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopThinkingLines();
+    else if (!chat.hidden && replyState === 'thinking') startThinkingLines();
   });
   requestAnimationFrame(update);
 }

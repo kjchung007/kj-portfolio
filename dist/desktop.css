@@ -248,6 +248,7 @@ p,li { line-height:1.55 }
   position:absolute; left:79%; bottom:0; width:calc(76px * var(--pet-size,1)); height:calc(82px * var(--pet-size,1));
   z-index:0; pointer-events:none;
 }
+.desktop-pet:is(.pet-grounded,.pet-speaking,.pet-chat-active,[data-pose=drag]) { z-index:9999 }
 .pet-grab { display:block; width:100%; height:100%; border:0; padding:0; background:none; pointer-events:auto; touch-action:none; cursor:grab }
 .pet-announcement { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
 .pet-perch-target .title-bar { box-shadow:inset 0 2px #ffdd76 }
@@ -262,8 +263,13 @@ p,li { line-height:1.55 }
 .desktop.holding-penguin,.desktop.holding-penguin * { user-select:none }
 [data-pose=drag] .pet-sprite { background:url('assets/desktop-pet-held.png?v=round') center / 120% auto no-repeat; transform-origin:72% 37% }
 [data-pose=fall] .pet-sprite { background-position:33% 43% }
-[data-pose=sit] .pet-sprite,[data-pose=land] .pet-sprite { background-position:66% 43% }
+[data-pose=sit] .pet-sprite,[data-pose=land] .pet-sprite,[data-pose=think] .pet-sprite { background-position:66% 43% }
 [data-pose=sleep] .pet-sprite { background-position:98% 43% }
+[data-pose=think] .pet-grab::after {
+  content:''; position:absolute; left:36%; bottom:13%; width:28%; height:19%; pointer-events:none;
+  background:linear-gradient(90deg,#fff0b9 0 46%,var(--ink) 46% 54%,#fff9e6 54%);
+  border:2px solid var(--ink); box-shadow:0 2px #ca733e; transform:rotate(-7deg); transform-origin:center bottom;
+}
 .desktop-pet .speech {
   position:absolute; display:flex; align-items:center; gap:9px; width:max-content; padding:8px 12px; border:2px solid var(--ink); border-radius:13px;
   background:var(--cream); color:var(--ink); text-align:left; font:bold .89rem/1.42 Tahoma,sans-serif;
@@ -277,6 +283,9 @@ p,li { line-height:1.55 }
 .desktop-pet .speech[data-tail=bottom]::before,.desktop-pet .speech[data-tail=bottom]::after {
   left:var(--speech-tip); top:100%; transform:translateX(-50%); clip-path:polygon(0 0,100% 0,50% 100%);
 }
+.desktop-pet .speech[data-tail=top]::before,.desktop-pet .speech[data-tail=top]::after {
+  left:var(--speech-tip); bottom:100%; transform:translateX(-50%); clip-path:polygon(50% 0,100% 100%,0 100%);
+}
 .desktop-pet .speech[data-tail=left]::before,.desktop-pet .speech[data-tail=left]::after {
   right:100%; top:var(--speech-tip); transform:translateY(-50%); clip-path:polygon(100% 0,100% 100%,0 50%);
 }
@@ -284,9 +293,13 @@ p,li { line-height:1.55 }
   left:100%; top:var(--speech-tip); transform:translateY(-50%); clip-path:polygon(0 0,100% 50%,0 100%);
 }
 .desktop-pet .speech-chat {
-  display:block; width:min(21.5rem,calc(100vw - 24px)); padding:11px 12px 12px;
+  display:block; width:min(21.5rem,var(--speech-width,100vw),calc(100vw - 16px)); padding:11px 12px 12px;
   white-space:normal; font-weight:normal; cursor:default; user-select:text;
+  transform-origin:var(--speech-tip) 100%;
 }
+.speech-chat[data-tail=left] { transform-origin:0 var(--speech-tip) }
+.speech-chat[data-tail=right] { transform-origin:100% var(--speech-tip) }
+.speech-chat[data-tail=top] { transform-origin:var(--speech-tip) 0 }
 .pet-chat-heading { display:flex; align-items:center; justify-content:space-between; gap:8px }
 .pet-chat-heading strong { font-size:.95rem }
 .pet-chat-close {
@@ -301,6 +314,10 @@ p,li { line-height:1.55 }
   max-height:min(30dvh,9rem); margin:3px 0 11px; overflow:auto; overflow-wrap:anywhere;
   white-space:pre-wrap; color:#27463a; scrollbar-color:#657e6b var(--cream);
 }
+.pet-landing-line { margin:3px 0 6px; color:#6a4723; font-size:.83rem; font-style:italic }
+.pet-reply { display:flex; align-items:baseline; gap:6px }
+.pet-thinking-dots { display:inline-flex; align-items:center; gap:3px; flex:none }
+.pet-thinking-dots i { width:4px; height:4px; background:var(--green) }
 .pet-question { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px }
 .pet-question input {
   min-width:0; border:1px solid #64766a; border-radius:4px; padding:6px 8px;
@@ -309,20 +326,9 @@ p,li { line-height:1.55 }
 .pet-question input::placeholder { color:#4d6257; opacity:1 }
 .pet-question button { min-height:36px }
 .pet-question button:disabled { opacity:.55; cursor:wait }
-.pet-chat { animation:pet-chat-open 200ms cubic-bezier(.16,1,.3,1) }
-@keyframes pet-chat-open {
-  from { clip-path:inset(20% 0 0 round 4px) }
-  to { clip-path:inset(0) }
-}
-@media (prefers-reduced-motion:reduce) { .pet-chat { animation:none } }
 @media (max-width:700px) {
   .desktop-pet { position:fixed; top:auto!important; left:auto!important; right:8px; bottom:52px; width:62px; height:67px; z-index:2 }
   .pet-grab { cursor:pointer; touch-action:manipulation }
-  .desktop-pet .speech-chat { left:auto!important; right:3px; top:auto!important; bottom:calc(100% + 10px) }
-  .desktop-pet .speech-chat::before,.desktop-pet .speech-chat::after {
-    left:auto; right:18px; top:100%; transform:none; clip-path:polygon(0 0,100% 0,50% 100%);
-  }
-  .desktop-pet .speech-chat::after { right:20px }
   .pet-question input { font-size:1rem }
 }
 .about-profile { max-width:64ch; margin:auto }
@@ -436,19 +442,39 @@ p,li { line-height:1.55 }
 @media (prefers-reduced-motion:no-preference) {
   [data-pose=idle] .pet-sprite,[data-pose=sit] .pet-sprite { animation:breathe 2.7s ease-in-out infinite }
   [data-pose=sleep] .pet-sprite { animation:breathe 3.8s ease-in-out infinite }
-  [data-pose=walk] .pet-sprite {
+  [data-pose=walk] .pet-sprite,[data-pose=dash] .pet-sprite {
     background:url('assets/desktop-pet-walk.png') 0 0 / 400% 100% no-repeat;
     animation:penguin-stride .82s steps(4,end) infinite;
   }
-  [data-pose=walk][data-direction=left] .pet-sprite { transform:scaleX(-1) }
+  [data-pose=dash] .pet-sprite { animation-duration:.27s }
+  :is([data-pose=walk],[data-pose=dash])[data-direction=left] .pet-sprite { transform:scaleX(-1) }
   [data-pose=fall] .pet-sprite { animation:tumble .38s ease-in-out infinite alternate }
   [data-pose=drag] .pet-sprite { animation:wobble .6s ease-in-out infinite alternate }
   [data-pose=land] .pet-sprite { animation:land .42s ease-out }
+  .pet-chat-active[data-pose=land] .pet-sprite { animation-duration:.27s }
+  [data-pose=brace] .pet-sprite { animation:pet-brace .26s ease-in-out both }
+  [data-pose=greet] .pet-sprite { animation:pet-greet .50s ease-out }
+  [data-pose=think] .pet-sprite { animation:pet-read 1.35s ease-in-out infinite }
+  [data-pose=think] .pet-grab::after { animation:pet-book 1.35s ease-in-out infinite }
+  [data-pose=answer] .pet-sprite { animation:pet-answer .56s ease-out }
+  [data-pose=error] .pet-sprite { animation:pet-puzzled .55s ease-in-out }
+  .desktop-pet .speech-chat { animation:pet-chat-open .22s cubic-bezier(.16,1,.3,1) }
+  .pet-thinking-dots i { animation:pet-think-dot .9s ease-in-out infinite alternate }
+  .pet-thinking-dots i:nth-child(2) { animation-delay:.15s }
+  .pet-thinking-dots i:nth-child(3) { animation-delay:.30s }
   @keyframes breathe { 50% { transform:scaleY(.957) } }
   @keyframes penguin-stride { to { background-position:133.333333% 0 } }
   @keyframes tumble { from { transform:rotate(-11deg) } to { transform:rotate(9deg) } }
   @keyframes wobble { from { transform:rotate(-4deg) } to { transform:rotate(4deg) } }
   @keyframes land { 38% { transform:translateY(-7px) scale(.96,1.04) } 72% { transform:scale(1.05,.90) } }
+  @keyframes pet-brace { 75% { transform:scale(1.08,.78) } }
+  @keyframes pet-greet { 30% { transform:rotate(-9deg) } 68% { transform:rotate(5deg) } }
+  @keyframes pet-read { 50% { transform:scaleY(.94) rotate(-2deg) } }
+  @keyframes pet-book { 55% { transform:rotate(7deg) translateY(-2px) } }
+  @keyframes pet-answer { 20% { transform:scale(1.07,.92) } 47% { transform:translateY(-11px) scale(.96,1.05) } 75% { transform:scale(1.05,.94) } }
+  @keyframes pet-puzzled { 28% { transform:rotate(-8deg) } 63% { transform:rotate(6deg) } }
+  @keyframes pet-chat-open { from { opacity:.3; transform:scale(.93) } }
+  @keyframes pet-think-dot { from { opacity:.42; transform:translateY(1px) } to { transform:translateY(-2px) } }
 }
 
 /* Music uses its own library styling inside the KJ OS window frame. */

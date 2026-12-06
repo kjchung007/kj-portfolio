@@ -1,7 +1,7 @@
 const desktop = document.querySelector('#desktop');
 import { musicMarkup, connectMusic } from './music.js';
 import { utilityMarkup, connectUtility, connectStickyNotes } from './utilities.js?v=project-browser';
-import { connectPet } from './pet.js?v=penguin-chat';
+import { connectPet } from './pet.js?v=penguin-landing';
 import { connectWallpaper } from './wallpaper.js?v=living-desktop';
 import { projectStory } from './project-story.js?v=illustrated-projects';
 const tasks = document.querySelector('#tasks');
@@ -261,7 +261,7 @@ function syncLink() {
   const hash = !active || active.id === 'welcome' ? '' : '#' + active.id;
   if (location.hash !== hash) history.replaceState(null,'',location.pathname + location.search + hash);
 }
-function closeWindow(state, status) {
+function closeWindow(state, status, restoreFocus = true) {
   const from = state.el.getBoundingClientRect();
   const to = status === 'minimized' && taskBounds(state);
   stopMotion(state);
@@ -274,9 +274,11 @@ function closeWindow(state, status) {
   const next = [...windows.values()].filter(entry => entry.status === 'open').sort((a,b) => b.order-a.order)[0];
   if (next) focusWindow(next);
   else showActive(null);
-  if (state.opener?.isConnected && state.opener.getClientRects().length && !state.opener.closest('[inert]')) state.opener.focus();
-  else if (next) next.el.focus();
-  else start.focus();
+  if (restoreFocus) {
+    if (state.opener?.isConnected && state.opener.getClientRects().length && !state.opener.closest('[inert]')) state.opener.focus();
+    else if (next) next.el.focus();
+    else start.focus();
+  }
   if (state.minimising) animateMotion(state, from, to, 'minimize');
   syncLink();
 }
@@ -644,7 +646,7 @@ navigator.getBattery?.().then(battery => {
 }).catch(() => {});
 
 connectWallpaper(desktop);
-connectPet(desktop, () => [...windows.values()], projectById);
+connectPet(desktop, () => [...windows.values()], projectById, state => closeWindow(state, 'minimized', false));
 register('welcome',document.querySelector('#window-welcome'));
 openWindow('welcome',null,false);
 function openLinkedWindow() {
