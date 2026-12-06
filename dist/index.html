@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Chung Kai Jian’s developer portfolio. Explore selected web and mobile projects from a retro Sandakan desktop.">
 <title>KJ OS · Kai Jian’s portfolio</title>
-<link rel="stylesheet" href="desktop.css?v=illustrated-projects">
+<link rel="stylesheet" href="desktop.css?v=living-desktop">
 <link rel="stylesheet" href="project-story.css?v=illustrated-projects">
-<script src="desktop.js?v=illustrated-projects" type="module"></script>
+<script src="desktop.js?v=living-desktop" type="module"></script>
 </head>
 <body>
 <a class="skip-link" href="#welcome-heading">Skip to introduction</a>
@@ -15,6 +15,7 @@
   <button data-open="welcome" class="wordmark"><span class="pixel-icon" data-icon="penguin"></span>KJ OS</button>
 </header>
 <main id="desktop" class="desktop" aria-label="KJ OS desktop">
+  <canvas class="live-wallpaper" aria-hidden="true" hidden></canvas>
   <div class="desktop-selection" aria-hidden="true" hidden></div>
   <nav class="launchers" aria-label="Desktop apps"></nav>
   <aside class="sticky-board" aria-label="Wallpaper sticky notes">
@@ -24,7 +25,10 @@
     <div class="pinned-notes"></div>
   </aside>
   <div class="placed-notes" aria-label="Positioned sticky notes"></div>
-  <button class="desktop-pet" aria-label="Penguin. Drag onto a window’s top edge, or press Enter to talk" data-pose="idle"><span class="pet-sprite" aria-hidden="true"></span><span class="speech" hidden></span></button>
+  <div class="desktop-pet" data-pose="idle">
+    <button class="pet-grab" aria-label="Penguin. Drag onto a window’s top edge, or press Enter to talk"><span class="pet-sprite" aria-hidden="true"></span></button>
+    <div class="speech" hidden><span class="speech-copy"></span><button class="speech-project" type="button" hidden><img alt=""></button></div>
+  </div>
   <div class="pet-announcement" role="status"></div>
   <span class="gesture-cursor" aria-hidden="true" hidden></span>
   <section class="window welcome" id="window-welcome" data-window="welcome" aria-labelledby="welcome-title">

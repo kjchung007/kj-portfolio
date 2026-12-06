@@ -1,7 +1,8 @@
 const desktopLines = [
-  'Hiring in Sabah?\nTry Croc on Tree.',
-  'Make your own lo-fi in Lofee.',
-  'Pin a note to the wallpaper.'
+  ['Hiring in Sabah?\nTry Croc on Tree.', 'croc-on-tree'],
+  ['Make your own lo-fi in Lofee.', 'lofee'],
+  ['See my mum’s crochet at SOY.', 'soy'],
+  ['Pin a note to the wallpaper.']
 ];
 const windowLines = {
   welcome:'Welcome to KJ OS!\nOpen Projects to look around.',
@@ -26,9 +27,13 @@ const HEIGHT = 82;
 const WALK_SPEED = 53;
 const lastFor = text => Math.max(9500, text.length * 100);
 
-export function connectPet(desktop, getWindows) {
+export function connectPet(desktop, getWindows, projects) {
   const pet = desktop.querySelector('.desktop-pet');
+  const handle = pet.querySelector('.pet-grab');
   const bubble = pet.querySelector('.speech');
+  const speechCopy = bubble.querySelector('.speech-copy');
+  const projectButton = bubble.querySelector('.speech-project');
+  const projectLogo = projectButton.querySelector('img');
   const announcement = desktop.querySelector('.pet-announcement');
   const small = matchMedia('(max-width: 700px)');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -50,8 +55,16 @@ export function connectPet(desktop, getWindows) {
     until = now + duration;
   }
 
-  function say(message, now) {
-    bubble.textContent = message;
+  function say(message, now, projectId) {
+    speechCopy.textContent = message;
+    const project = projects.get(projectId);
+    projectButton.hidden = !project;
+    if (project) {
+      projectLogo.src = 'assets/' + project.icon;
+      projectButton.dataset.open = project.id;
+      projectButton.setAttribute('aria-label', 'Open ' + project.name);
+      projectButton.title = 'Open ' + project.name;
+    } else delete projectButton.dataset.open;
     bubble.hidden = false;
     announcement.textContent = message;
     speechEnd = now + lastFor(message);
@@ -166,7 +179,14 @@ export function connectPet(desktop, getWindows) {
     const message = windowLines[perch.state.id] ?? 'A nice spot to sit for a bit.';
     perch.stage = 'sit';
     setPose('sit', now, lastFor(message) + 1100);
-    say(message, now);
+    say(message, now, perch.state.id);
+  }
+
+  function talkOnDesktop(now) {
+    nextChat = now + 31000;
+    const [message, projectId] = desktopLines[nextLine++ % desktopLines.length];
+    setPose('sit', now, lastFor(message));
+    say(message, now, projectId);
   }
 
   function followWindow(edge, now, delta) {
@@ -223,10 +243,7 @@ export function connectPet(desktop, getWindows) {
       hideSpeech();
       setPose('sleep', now, 12000);
     } else if (now >= nextChat) {
-      nextChat = now + 31000;
-      const message = desktopLines[nextLine++ % desktopLines.length];
-      say(message, now);
-      setPose('sit', now, lastFor(message));
+      talkOnDesktop(now);
     } else if (!reduced.matches) {
       const direction = x < width * .26 ? 1 : x > width * .74 ? -1 : Math.random() < .5 ? 1 : -1;
       walk(clamp(x + direction * (115 + Math.random() * 270), WIDTH / 2, width - WIDTH / 2), now);
@@ -239,6 +256,10 @@ export function connectPet(desktop, getWindows) {
     requestAnimationFrame(update);
     if (small.matches || document.hidden) return;
     if (x === undefined) x = desktop.clientWidth * .82;
+    if (speechEnd && (bubble.matches(':hover') || bubble.contains(document.activeElement))) {
+      speechEnd = Math.max(speechEnd, now + 1300);
+      until = Math.max(until, speechEnd);
+    }
     if (speechEnd && now >= speechEnd) hideSpeech();
     let edge = perch && roof(perch.state);
     if (!drag && perch && !edge) dropToFloor(now);
@@ -253,12 +274,12 @@ export function connectPet(desktop, getWindows) {
     if (pose === 'sleep') setPose('idle', lastInput, 2900);
   }
 
-  pet.addEventListener('pointerdown', event => {
+  handle.addEventListener('pointerdown', event => {
     if (event.button !== 0 || drag) return;
     drag = {id:event.pointerId, x:event.clientX, y:event.clientY, moved:false};
-    pet.setPointerCapture(event.pointerId);
+    handle.setPointerCapture(event.pointerId);
   });
-  pet.addEventListener('pointermove', event => {
+  handle.addEventListener('pointermove', event => {
     if (drag?.id !== event.pointerId) return;
     if (!drag.moved && Math.hypot(event.clientX - drag.x,event.clientY - drag.y) < 4) return;
     if (!drag.moved) {
@@ -293,17 +314,13 @@ export function connectPet(desktop, getWindows) {
     target = undefined;
     land(now);
   }
-  for (const type of ['pointerup','pointercancel','lostpointercapture']) pet.addEventListener(type, release);
-  pet.onclick = event => {
+  for (const type of ['pointerup','pointercancel','lostpointercapture']) handle.addEventListener(type, release);
+  handle.onclick = event => {
     const now = performance.now();
     if (event.detail && now < ignoreClickUntil) return;
     wake();
     if (perch) sitOnWindow(now);
-    else if (pose !== 'fall') {
-      const greeting = 'Hi there!\nDrop me onto a window ledge.';
-      setPose('idle', now, lastFor(greeting));
-      say(greeting, now);
-    }
+    else if (pose !== 'fall') talkOnDesktop(now);
   };
   for (const type of ['pointerdown','pointermove','keydown']) document.addEventListener(type, wake, {passive:true});
   reduced.addEventListener('change', () => {

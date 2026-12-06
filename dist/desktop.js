@@ -1,7 +1,8 @@
 const desktop = document.querySelector('#desktop');
 import { musicMarkup, connectMusic } from './music.js';
 import { utilityMarkup, connectUtility, connectStickyNotes } from './utilities.js?v=project-browser';
-import { connectPet } from './pet.js?v=project-tabs';
+import { connectPet } from './pet.js?v=living-desktop';
+import { connectWallpaper } from './wallpaper.js?v=living-desktop';
 import { projectStory } from './project-story.js?v=illustrated-projects';
 const tasks = document.querySelector('#tasks');
 const start = document.querySelector('#start');
@@ -31,7 +32,7 @@ const projects = [
     problem:'Customers browse menus and order through a PWA. Staff handle orders, and admins manage menus, promotions, branches and accounts.',
     contribution:'I researched the business, planned the customer, staff and admin workflows, directed implementation, and tested how the three systems work together.',
     stack:'PWA · Supabase · HitPay · Vercel' },
-  { id:'soy', name:'SOY Crochet', icon:'soy-logo.png', status:'Business website',
+  { id:'soy', name:'SOY Crochet', icon:'soy-logo.png', status:'Business website', live:true,
     url:'https://www.soycrochet.shop/',
     intro:'A little home for handmade crochet.',
     problem:'I wanted a place where people could see my mum’s crochet bags and charms and find out how to order them.',
@@ -43,13 +44,13 @@ const projects = [
     problem:'Explore a globe, share a short mood that disappears after an hour, or tune in to radio from another part of the world. Posts are placed at city level.',
     contribution:'I built the globe-first experience around short mood posts, reactions, saved places and a Live layer for radio and public camera streams.',
     stack:'Next.js · TypeScript · MapLibre · Supabase' },
-  { id:'croc-on-tree', name:'Croc on Tree', icon:'croc-on-tree-logo.png', status:'Live website', url:'https://crocontree.com',
+  { id:'croc-on-tree', name:'Croc on Tree', icon:'croc-on-tree-logo.png', status:'Live website', url:'https://crocontree.com', live:true,
     embed:'https://crocontree.com/portfolio-preview',
     intro:'Find work closer to home.',
     problem:'Local vacancies can be scattered across social posts and group chats. Croc on Tree gives job seekers a place to browse Sabah vacancies by district and find application details.',
     contribution:'I built the mobile job browsing experience and the admin workflow for sourcing and publishing listings.',
     stack:'Next.js · TypeScript · Supabase · Vercel' },
-  { id:'lofee', name:'Lofee', icon:'lofee-logo.png', status:'Music studio', url:'https://www.lofee.my/',
+  { id:'lofee', name:'Lofee', icon:'lofee-logo.png', status:'Music studio', url:'https://www.lofee.my/', live:true,
     embed:'https://www.lofee.my/portfolio-demo',
     intro:'Make a little room for lo-fi.',
     problem:'Lofee is a studio for creating and editing instrumental lo-fi. A prompt, style and target duration are enough to start a track and open it in the editor.',
@@ -100,7 +101,7 @@ const appContent = {
   projects: `<div class="file-explorer">
     <div class="explorer-toolbar"><div class="address"><span>Address</span><strong>${icon('folder')} Desktop / Projects</strong></div><button class="classic" data-view-toggle aria-pressed="false">List</button></div>
     <div class="explorer-files" aria-label="Project files">${projects.map(p =>
-      `<button class="explorer-file" data-open="${p.id}">${icon(p.icon)}<strong>${p.name}</strong></button>`).join('')}</div>
+      `<button class="explorer-file" data-open="${p.id}"><span class="file-art">${icon(p.icon)}${p.live ? '<span class="live-badge">Live</span>' : ''}</span><strong>${p.name}</strong></button>`).join('')}</div>
     <div class="explorer-status">${projects.length} items</div></div>`,
   resume: `<div class="pdf-toolbar"><a class="classic" href="${resume}" download>Download PDF</a></div>
     <div class="pdf-preview"><img src="assets/resume-page-1.png" alt="Chung Kai Jian’s résumé, page 1"></div>`,
@@ -581,7 +582,8 @@ navigator.getBattery?.().then(battery => {
   battery.addEventListener('chargingchange', updateBattery);
 }).catch(() => {});
 
-connectPet(desktop, () => [...windows.values()]);
+connectWallpaper(desktop);
+connectPet(desktop, () => [...windows.values()], projectById);
 register('welcome',document.querySelector('#window-welcome'));
 openWindow('welcome',null,false);
 function openLinkedWindow() {
