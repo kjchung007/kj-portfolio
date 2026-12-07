@@ -1,5 +1,3 @@
-import {connectMobileDragging, placeMobileItem} from './desktop-drag.js?v=mobile-drags';
-
 const noteKey = 'kj-os.notepad';
 const reminderKey = 'kj-os.reminders';
 const stickyKey = 'kj-os.stickies';
@@ -204,52 +202,38 @@ function notePosition(rect, bounds) {
   };
 }
 
-export function connectStickyNotes(desktop, mobile) {
+export function saveMobileStickyRow(row) {
+  try {
+    const notes = readStickies();
+    const current = visibleNotes(notes).at(-1);
+    if (current) writeStickies(notes.map(note => note.id === current.id ? {...note, mobileRow:row} : note));
+  } catch {
+    // The widget can still move for the current visit if storage is unavailable.
+  }
+}
+
+export function connectStickyNotes(desktop, mobile, placeSticky) {
   const board = desktop.querySelector('.pinned-notes');
   const placed = desktop.querySelector('.placed-notes');
   const widget = desktop.querySelector('.mobile-sticky');
   const widgetSlot = widget.parentElement;
-  const widgetPage = widget.closest('.mobile-page');
   const bin = desktop.querySelector('.launcher[data-open=bin]');
   let draggedNote;
   let widgetNote;
 
-  function fitWidget() {
-    const position = widgetNote?.mobilePosition;
-    if (!position) {
-      widget.style.removeProperty('--mobile-drag-x');
-      widget.style.removeProperty('--mobile-drag-y');
-      return;
-    }
-    if (!mobile.matches || !widget.offsetWidth) return;
-    const bounds = widgetPage.getBoundingClientRect();
-    placeMobileItem(widget, bounds, bounds.left + (bounds.width - widget.offsetWidth) * position.x / 100,
-      bounds.top + (bounds.height - widget.offsetHeight) * position.y / 100);
-  }
-  new ResizeObserver(fitWidget).observe(widgetPage);
   widget.querySelector('[data-trash-sticky]').addEventListener('click', () => {
     if (!widgetNote) return;
     try { trashSticky(widgetNote.id); }
     catch { widget.querySelector('[data-trash-sticky]').focus(); }
   });
-  connectMobileDragging({
-    root:widgetPage, mobile, selector:'.mobile-sticky',
-    boundsFor:() => widgetPage.getBoundingClientRect(),
-    onDrop(item, bounds) {
-      if (!widgetNote) return;
-      const mobilePosition = notePosition(item.getBoundingClientRect(), bounds);
-      try {
-        writeStickies(readStickies().map(note => note.id === widgetNote.id ? {...note, mobilePosition} : note));
-      } catch { fitWidget(); }
-    }
-  });
-
   onStickiesChanged(notes => {
     const pinned = visibleNotes(notes);
     widgetNote = pinned.at(-1);
     widgetSlot.hidden = !widgetNote;
-    if (widgetNote) fillNotePreview(widget.querySelector('strong'), widget.querySelector('small'), widgetNote);
-    fitWidget();
+    if (widgetNote) {
+      fillNotePreview(widget.querySelector('strong'), widget.querySelector('small'), widgetNote);
+      placeSticky(widgetNote.mobileRow ?? 1 + Math.round((widgetNote.mobilePosition?.y ?? 0) / 25));
+    }
     board.replaceChildren();
     placed.replaceChildren();
     for (const note of pinned) {

@@ -1,9 +1,9 @@
 const desktop = document.querySelector('#desktop');
 import { musicMarkup, connectMusic } from './music.js';
-import { utilityMarkup, connectUtility, connectStickyNotes } from './utilities.js?v=mobile-drags';
+import { utilityMarkup, connectUtility, connectStickyNotes, saveMobileStickyRow } from './utilities.js?v=mobile-grid';
 import { connectPet } from './pet.js?v=mobile-drags';
-import { connectDesktopIconDragging } from './desktop-drag.js?v=mobile-drags';
-import { connectMobileHome } from './mobile-home.js?v=mobile-drags';
+import { connectDesktopIconDragging } from './desktop-drag.js?v=mobile-grid';
+import { connectMobileHome } from './mobile-home.js?v=mobile-grid';
 import { connectWallpaper } from './wallpaper.js?v=living-desktop';
 import { projectStory } from './project-story.js?v=illustrated-projects';
 const tasks = document.querySelector('#tasks');
@@ -86,9 +86,11 @@ function appLinks(className) {
 launchers.innerHTML = appLinks('launcher') +
   `<a class="launcher" href="${github}" target="_blank" rel="noopener"><img class="pixel-icon github-mark" src="assets/github-mark.svg" alt=""><span>GitHub</span></a>`;
 startMenu.innerHTML = appLinks('start-item');
-connectStickyNotes(desktop, mobile);
 connectDesktopIconDragging(desktop, launchers, mobile);
-const {connectFolder, expandFolder} = connectMobileHome({mobile, projects, icon, github, desktop, reducedMotion});
+const {connectFolder, expandFolder, placeSticky} = connectMobileHome({
+  mobile, projects, icon, github, desktop, reducedMotion, saveStickyRow:saveMobileStickyRow
+});
+connectStickyNotes(desktop, mobile, placeSticky);
 function setStart(open) {
   startMenu.hidden = !open;
   start.setAttribute('aria-expanded', String(open));

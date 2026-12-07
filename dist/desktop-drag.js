@@ -77,7 +77,7 @@ export function connectDesktopIconDragging(desktop, launchers, mobile) {
   window.addEventListener('resize', fitPlacedIcons);
 }
 
-export function placeMobileItem(item, bounds, left, top) {
+function placeMobileItem(item, bounds, left, top) {
   const rect = item.getBoundingClientRect();
   const x = parseFloat(item.style.getPropertyValue('--mobile-drag-x')) || 0;
   const y = parseFloat(item.style.getPropertyValue('--mobile-drag-y')) || 0;
@@ -95,6 +95,7 @@ export function connectMobileDragging({root, mobile, selector, boundsFor, onDrop
   root.addEventListener('pointerdown', event => {
     const item = event.target.closest(selector);
     if (!mobile.matches || !item || event.button !== 0 || drag || event.target.closest('[data-trash-sticky]')) return;
+    item.getAnimations().forEach(animation => animation.cancel());
     drag = {item, id:event.pointerId, x:event.clientX, y:event.clientY, rect:item.getBoundingClientRect(), moved:false};
   });
   window.addEventListener('pointermove', event => {
@@ -118,7 +119,7 @@ export function connectMobileDragging({root, mobile, selector, boundsFor, onDrop
     cancelledClick = item;
     clearTimeout(cancelTimer);
     cancelTimer = setTimeout(() => { cancelledClick = null; }, 400);
-    if (event.type === 'pointerup') onDrop?.(item, boundsFor(item));
+    onDrop(item, event.type === 'pointerup');
   }
   for (const type of ['pointerup','pointercancel','lostpointercapture']) window.addEventListener(type, finish);
   root.addEventListener('click', event => {

@@ -1,6 +1,6 @@
-import {connectMobileDragging, placeMobileItem} from './desktop-drag.js?v=mobile-drags';
+import {connectMobileDragging} from './desktop-drag.js?v=mobile-grid';
 
-export function connectMobileHome({mobile, projects, icon, github, desktop, reducedMotion}) {
+export function connectMobileHome({mobile, projects, icon, github, desktop, reducedMotion, saveStickyRow}) {
   const home = desktop.querySelector('.mobile-home');
   const pager = home.querySelector('.mobile-pages');
   const pages = [...pager.querySelectorAll('.mobile-page')];
@@ -30,9 +30,7 @@ export function connectMobileHome({mobile, projects, icon, github, desktop, redu
     ['music','Music','cassette.png'], ['contact','Contact','mail']
   ].map(args=>shortcut(...args)).join('');
 
-  const shortcuts = [...home.querySelectorAll('.mobile-app')];
-  const shortcutBounds = item => item.closest('.mobile-page').getBoundingClientRect();
-  connectMobileDragging({root:home, mobile, selector:'.mobile-app', boundsFor:shortcutBounds});
+  const {placeSticky} = connectHomeGrid(home, mobile, reducedMotion, saveStickyRow);
 
   let visible = 0;
   let frame;
@@ -60,13 +58,7 @@ export function connectMobileHome({mobile, projects, icon, github, desktop, redu
   }, {passive:true});
   indicators.forEach((button,i) => button.addEventListener('click', () => goTo(i)));
   window.addEventListener('resize', () => {
-    if (!mobile.matches) return;
-    goTo(visible, false);
-    for (const shortcut of shortcuts) {
-      if (!shortcut.style.getPropertyValue('--mobile-drag-x')) continue;
-      const {left, top} = shortcut.getBoundingClientRect();
-      placeMobileItem(shortcut, shortcutBounds(shortcut), left, top);
-    }
+    if (mobile.matches) goTo(visible, false);
   });
 
   function syncStatus() {
@@ -92,6 +84,7 @@ export function connectMobileHome({mobile, projects, icon, github, desktop, redu
 
   const folder = desktop.querySelector('.mobile-apps [data-open=projects]');
   return {
+    placeSticky,
     connectFolder(window) {
       const track = window.querySelector('.mobile-folder-track');
       const dots = [...window.querySelectorAll('.mobile-folder-dots button')];
@@ -126,4 +119,74 @@ export function connectMobileHome({mobile, projects, icon, github, desktop, redu
       ], {duration:310,easing:'cubic-bezier(.22,1,.36,1)'});
     }
   };
+}
+
+function connectHomeGrid(home, mobile, reducedMotion, saveStickyRow) {
+  const columns = 4;
+  const rows = 5;
+  const cells = Array.from({length:columns * rows}, (_, index) => ({
+    column:index % columns + 1, row:Math.floor(index / columns) + 1
+  }));
+  const stickySlot = home.querySelector('.mobile-sticky-slot');
+  const setCell = (item, {row, column}) => {
+    item.style.setProperty('--home-row', row);
+    item.style.setProperty('--home-column', column);
+  };
+  const getCell = item => ({
+    row:Number(item.style.getPropertyValue('--home-row')),
+    column:Number(item.style.getPropertyValue('--home-column'))
+  });
+
+  for (const grid of home.querySelectorAll('.mobile-grid')) {
+    grid.style.setProperty('--home-columns', columns);
+    grid.style.setProperty('--home-rows', rows);
+    const initialOffset = grid.contains(stickySlot) ? columns : 0;
+    grid.querySelectorAll('.mobile-app').forEach((app,index) => setCell(app,cells[initialOffset+index]));
+  }
+
+  function availableCells(grid, item) {
+    const isSticky = item === stickySlot;
+    const occupied = [...grid.querySelectorAll('.mobile-app')]
+      .filter(app => app !== item).map(getCell);
+    const stickyRow = grid.contains(stickySlot) && !stickySlot.hidden ? getCell(stickySlot).row : 0;
+    return cells.filter(({row,column}) => isSticky
+      ? column === 1 && !occupied.some(cell => cell.row === row)
+      : row !== stickyRow && !occupied.some(cell => cell.row === row && cell.column === column));
+  }
+
+  function placeSticky(row) {
+    const available = availableCells(stickySlot.closest('.mobile-grid'), stickySlot);
+    const target = available.sort((a,b) => Math.abs(a.row - row) - Math.abs(b.row - row))[0];
+    if (target) setCell(stickySlot, target);
+  }
+
+  connectMobileDragging({
+    root:home, mobile, selector:'.mobile-app,.mobile-sticky',
+    boundsFor:item => item.closest('.mobile-grid').getBoundingClientRect(),
+    onDrop(item, released) {
+      const grid = item.closest('.mobile-grid');
+      const slot = item.closest('.mobile-sticky-slot') ?? item;
+      const isSticky = slot === stickySlot;
+      const before = item.getBoundingClientRect();
+      const bounds = grid.getBoundingClientRect();
+      const style = getComputedStyle(grid);
+      const xStep = (bounds.width + parseFloat(style.columnGap)) / columns;
+      const yStep = (bounds.height + parseFloat(style.rowGap)) / rows;
+      const distance = ({row,column}) => Math.hypot(
+        isSticky ? 0 : bounds.left + (column-1)*xStep - before.left,
+        bounds.top + (row-1)*yStep - before.top
+      );
+      const target = released && availableCells(grid, slot).sort((a,b) => distance(a) - distance(b))[0];
+      item.style.removeProperty('--mobile-drag-x');
+      item.style.removeProperty('--mobile-drag-y');
+      if (target) setCell(slot, target);
+      if (target && isSticky) saveStickyRow(target.row);
+      if (!reducedMotion.matches) {
+        const after = item.getBoundingClientRect();
+        item.animate([{translate:`${before.left-after.left}px ${before.top-after.top}px`}, {translate:'0px 0px'}],
+          {duration:180,easing:'cubic-bezier(.2,.85,.35,1)'});
+      }
+    }
+  });
+  return {placeSticky};
 }

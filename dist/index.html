@@ -8,8 +8,8 @@
 <link rel="preload" href="assets/desktop-pet-chat.png" as="image">
 <link rel="stylesheet" href="desktop.css?v=mobile-drags">
 <link rel="stylesheet" href="project-story.css?v=illustrated-projects">
-<link rel="stylesheet" href="mobile-home.css?v=mobile-drags">
-<script src="desktop.js?v=mobile-drags" type="module"></script>
+<link rel="stylesheet" href="mobile-home.css?v=mobile-grid">
+<script src="desktop.js?v=mobile-grid" type="module"></script>
 </head>
 <body>
 <a class="skip-link desktop-skip" href="#welcome-heading">Skip to introduction</a>
@@ -35,16 +35,18 @@
   <div class="mobile-home" id="mobile-home" tabindex="-1">
     <div class="mobile-pages" aria-label="Home screen pages">
       <section class="mobile-page" aria-label="Home">
-        <div class="mobile-sticky-slot" hidden>
-          <article class="mobile-note mobile-sticky">
-            <button class="mobile-sticky-open" type="button" data-open="notepad"><strong></strong><small></small></button>
-            <button class="mobile-sticky-trash" type="button" data-trash-sticky aria-label="Move sticky note to Recycle Bin" title="Move to Recycle Bin">×</button>
-          </article>
+        <div class="mobile-grid">
+          <div class="mobile-sticky-slot" hidden>
+            <article class="mobile-note mobile-sticky">
+              <button class="mobile-sticky-open" type="button" data-open="notepad"><strong></strong><small></small></button>
+              <button class="mobile-sticky-trash" type="button" data-trash-sticky aria-label="Move sticky note to Recycle Bin" title="Move to Recycle Bin">×</button>
+            </article>
+          </div>
+          <nav class="mobile-apps" aria-label="Portfolio apps"></nav>
         </div>
-        <nav class="mobile-apps" aria-label="Portfolio apps"></nav>
       </section>
       <section class="mobile-page" aria-label="Tools" inert aria-hidden="true">
-        <nav class="mobile-apps mobile-tools" aria-label="Utilities"></nav>
+        <div class="mobile-grid"><nav class="mobile-apps mobile-tools" aria-label="Utilities"></nav></div>
       </section>
     </div>
     <nav class="mobile-page-control" aria-label="Select a home screen page">

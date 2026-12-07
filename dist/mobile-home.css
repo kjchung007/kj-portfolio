@@ -57,18 +57,26 @@
     display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden;
   }
   .mobile-note svg { flex:none }
-  .mobile-apps { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin-top:18px }
+  .mobile-grid {
+    display:grid; grid-template-columns:repeat(var(--home-columns),minmax(0,1fr));
+    grid-template-rows:repeat(var(--home-rows),minmax(88px,1fr)); min-height:100%; gap:8px;
+    align-items:start;
+  }
+  .mobile-apps { display:contents }
+  .mobile-grid :is(.mobile-app,.mobile-sticky-slot) { grid-row:var(--home-row) }
+  .mobile-grid .mobile-app { grid-column:var(--home-column) }
   .mobile-home .mobile-app,.mobile-sticky {
     position:relative; translate:var(--mobile-drag-x,0px) var(--mobile-drag-y,0px);
     touch-action:none; user-select:none; -webkit-touch-callout:none; cursor:grab;
   }
-  .mobile-page .mobile-item-dragging { z-index:4; cursor:grabbing }
-  .mobile-sticky-slot { width:min(100%,310px) }
-  .mobile-page .mobile-sticky { z-index:2; padding:0 4px 0 0; gap:0 }
+  .mobile-page :is(.mobile-app,.mobile-sticky).mobile-item-dragging { z-index:4; cursor:grabbing }
+  .mobile-sticky-slot { grid-column:1/-1; width:min(100%,310px) }
+  .mobile-page .mobile-sticky { z-index:2; max-height:88px; padding:0 4px 0 0; gap:0 }
   .mobile-sticky-open {
-    flex:1; min-width:0; padding:12px 8px 12px 14px; text-align:left;
+    flex:1; min-width:0; max-height:84px; overflow:hidden; padding:10px 8px 10px 14px; text-align:left;
     border:0; background:none; color:inherit; touch-action:none; cursor:inherit;
   }
+  .mobile-sticky-open strong { -webkit-line-clamp:1 }
   .mobile-sticky-trash {
     flex:none; width:44px; height:44px; padding:0; border:0;
     background:none; color:inherit; font-size:1.45rem;
