@@ -8,7 +8,6 @@ export function connectMobileHome({mobile, projects, icon, github, desktop, redu
   const dock = document.querySelector('.mobile-dock');
   const clock = document.querySelector('#clock');
   const battery = document.querySelector('#battery');
-  const sound = document.querySelector('#sound');
   const clockSlot = document.querySelector('.mobile-time');
   const statusSlot = document.querySelector('.mobile-indicators');
   const online = statusSlot.querySelector('.mobile-network');
@@ -28,7 +27,6 @@ export function connectMobileHome({mobile, projects, icon, github, desktop, redu
     ['about','About','penguin'], ['notepad','Notes','kj-notepad.png'],
     ['music','Music','cassette.png'], ['contact','Contact','mail']
   ].map(args=>shortcut(...args)).join('');
-  sound.insertAdjacentHTML('beforeend','<span class="mobile-sound-label">Sound</span>');
 
   let visible = 0;
   let frame;
@@ -71,13 +69,9 @@ export function connectMobileHome({mobile, projects, icon, github, desktop, redu
     if (mobile.matches) {
       clockSlot.append(clock);
       statusSlot.append(battery);
-      tools.append(sound);
-      sound.classList.add('mobile-app');
     } else {
       trayClock.prepend(clock);
-      tray.insertBefore(sound,trayClock);
       tray.insertBefore(battery,trayClock);
-      sound.classList.remove('mobile-app');
     }
   }
   mobile.addEventListener('change',fitScreen);

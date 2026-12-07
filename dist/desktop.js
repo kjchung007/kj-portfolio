@@ -3,7 +3,7 @@ import { musicMarkup, connectMusic } from './music.js';
 import { utilityMarkup, connectUtility, connectStickyNotes } from './utilities.js?v=phone-home';
 import { connectPet } from './pet.js?v=penguin-simple';
 import { connectDesktopIconDragging } from './desktop-drag.js';
-import { connectMobileHome } from './mobile-home.js?v=phone-home';
+import { connectMobileHome } from './mobile-home.js?v=sheet-motion';
 import { connectWallpaper } from './wallpaper.js?v=living-desktop';
 import { projectStory } from './project-story.js?v=illustrated-projects';
 const tasks = document.querySelector('#tasks');
@@ -221,6 +221,7 @@ function loadProjectFrame(container) {
   if (frame && !frame.hasAttribute('src')) frame.src = frame.dataset.site;
 }
 function showActive(state) {
+  const previous = active;
   if (active && active !== state) active.el.querySelector('video')?.pause();
   active = state;
   const mobileProjectOpen = mobile.matches && Boolean(state && state.id !== 'welcome');
@@ -235,6 +236,9 @@ function showActive(state) {
     entry.el.hidden = !visible;
     entry.el.inert = Boolean(entry.minimising || (mobileProjectOpen && entry.id === 'welcome'));
     entry.el.classList.toggle('active', entry === state);
+  }
+  if (state && state !== previous && isMobileSheet(state) && !state.sheetMotion && !reducedMotion.matches) {
+    moveSheet(state,'0 100%','0 0',320,'cubic-bezier(.22,1,.36,1)');
   }
   tasks.replaceChildren();
   for (const entry of windows.values()) {
@@ -262,6 +266,11 @@ function focusWindow(state, moveFocus = false) {
 function openWindow(id, opener, updateLink = true) {
   if (!definitions.has(id)) return;
   const state = windows.get(id) || createWindow(id);
+  if (state.el.classList.contains('sheet-leaving')) {
+    const from = sheetPosition(state);
+    stopSheetMotion(state);
+    if (state === active && !reducedMotion.matches) moveSheet(state,from,'0 0',220,'cubic-bezier(.22,1,.36,1)');
+  }
   const from = state.status === 'minimized' ? taskBounds(state) : null;
   if (state.minimising) stopMotion(state);
   loadProjectFrame(state.el);
@@ -276,6 +285,14 @@ function syncLink() {
   if (location.hash !== hash) history.replaceState(null,'',location.pathname + location.search + hash);
 }
 function closeWindow(state, status, restoreFocus = true) {
+  if (state.el.classList.contains('sheet-leaving')) return;
+  if (state === active && isMobileSheet(state) && !reducedMotion.matches) {
+    slideSheetOut(state, () => finishClose(state,status,restoreFocus && state === active));
+    return;
+  }
+  finishClose(state,status,restoreFocus);
+}
+function finishClose(state, status, restoreFocus) {
   const from = state.el.getBoundingClientRect();
   const to = status === 'minimized' && taskBounds(state);
   stopMotion(state);
@@ -297,6 +314,43 @@ function closeWindow(state, status, restoreFocus = true) {
   }
   if (state.minimising) animateMotion(state, from, to, 'minimize');
   syncLink();
+}
+function isMobileSheet(state) {
+  return mobile.matches && state.id !== 'welcome' && state.id !== 'projects';
+}
+function sheetPosition(state) {
+  const value = getComputedStyle(state.el).translate;
+  return value === 'none' ? '0 0' : value;
+}
+function stopSheetMotion(state) {
+  state.sheetMotion?.cancel();
+  state.sheetMotion = null;
+  state.el.classList.remove('sheet-leaving');
+  state.el.style.removeProperty('translate');
+}
+function moveSheet(state, from, to, duration, easing, finish) {
+  stopSheetMotion(state);
+  const motion = state.el.animate([{translate:from},{translate:to}],{duration,easing,fill:'both'});
+  state.sheetMotion = motion;
+  motion.finished.then(() => {
+    if (state.sheetMotion !== motion) return;
+    stopSheetMotion(state);
+    finish?.();
+  }, () => {});
+}
+function slideSheetOut(state, finish) {
+  moveSheet(state,sheetPosition(state),'0 102%',240,'cubic-bezier(.36,0,.55,1)',finish);
+  state.el.classList.add('sheet-leaving');
+}
+function returnMobileHome() {
+  if (!active || !isMobileSheet(active) || reducedMotion.matches) {
+    openWindow('welcome',null);
+    return;
+  }
+  const outgoing = active;
+  if (!outgoing.el.classList.contains('sheet-leaving')) slideSheetOut(outgoing, () => {
+    if (active === outgoing) openWindow('welcome',null);
+  });
 }
 function maximize(state) {
   const from = state.el.getBoundingClientRect();
@@ -352,8 +406,12 @@ function setupDrag(state) {
   bar.addEventListener('pointerdown', event => {
     if (event.button !== 0 || event.target.closest('button, a')) return;
     if (mobile.matches) {
-      if (state.id === 'welcome' || state.id === 'projects') return;
-      sheetDrag = {id:event.pointerId, y:event.clientY, distance:0};
+      if (!isMobileSheet(state) || state.el.classList.contains('sheet-leaving')) return;
+      const y = sheetPosition(state).split(' ')[1] || '0';
+      const offset = y.endsWith('%') ? parseFloat(y)*state.el.offsetHeight/100 : parseFloat(y);
+      stopSheetMotion(state);
+      sheetDrag = {id:event.pointerId, y:event.clientY, distance:0, offset, lastY:event.clientY, lastTime:event.timeStamp, speed:0};
+      if (offset && !reducedMotion.matches) state.el.style.translate = '0 ' + offset + 'px';
       bar.setPointerCapture(event.pointerId);
       return;
     }
@@ -364,7 +422,12 @@ function setupDrag(state) {
   bar.addEventListener('pointermove', event => {
     if (sheetDrag?.id === event.pointerId) {
       sheetDrag.distance = Math.max(0,event.clientY-sheetDrag.y);
-      if (!reducedMotion.matches) state.el.style.translate = '0 ' + sheetDrag.distance + 'px';
+      if (event.timeStamp > sheetDrag.lastTime) {
+        sheetDrag.speed = (event.clientY-sheetDrag.lastY)/(event.timeStamp-sheetDrag.lastTime);
+        sheetDrag.lastY = event.clientY;
+        sheetDrag.lastTime = event.timeStamp;
+      }
+      if (!reducedMotion.matches) state.el.style.translate = '0 ' + Math.max(0,sheetDrag.offset+event.clientY-sheetDrag.y) + 'px';
       return;
     }
     if (!drag) return;
@@ -372,14 +435,19 @@ function setupDrag(state) {
     state.el.style.left = Math.max(0,Math.min(desktop.clientWidth-state.el.offsetWidth,event.clientX-drag.x)) + 'px';
     state.el.style.top = Math.max(0,Math.min(desktop.clientHeight-state.el.offsetHeight,event.clientY-drag.y)) + 'px';
   });
-  bar.addEventListener('pointerup', event => {
-    if (sheetDrag?.id === event.pointerId && sheetDrag.distance >= 75 && mobile.matches) {
-      closeWindow(state,'closed');
-    }
-  });
-  bar.addEventListener('lostpointercapture', () => {
+  function releaseSheet(event) {
+    if (sheetDrag?.id !== event.pointerId) return;
+    const {distance,speed,lastTime} = sheetDrag;
     sheetDrag = null;
-    state.el.style.removeProperty('translate');
+    const flick = distance > 30 && speed > .6 && event.timeStamp-lastTime < 90;
+    if (event.type === 'pointerup' && mobile.matches && (distance >= 75 || flick)) {
+      closeWindow(state,'closed');
+    } else if (mobile.matches && !reducedMotion.matches && state.el.style.translate) {
+      moveSheet(state,sheetPosition(state),'0 0',220,'cubic-bezier(.22,1,.36,1)');
+    } else state.el.style.removeProperty('translate');
+  }
+  for (const event of ['pointerup','pointercancel','lostpointercapture']) bar.addEventListener(event,releaseSheet);
+  bar.addEventListener('lostpointercapture', () => {
     drag = null;
     state.el.classList.remove('window-moving');
   });
@@ -606,7 +674,7 @@ document.addEventListener('click', async event => {
   const home = event.target.closest('[data-mobile-home]');
   const control = event.target.closest('[data-control]');
   const task = event.target.closest('[data-task]');
-  if (home && mobile.matches) openWindow('welcome',null);
+  if (home && mobile.matches) returnMobileHome();
   if (launch) { setStart(false); openWindow(launch.dataset.open,launch); }
   if (task) {
     const state = windows.get(task.dataset.task);
@@ -637,7 +705,13 @@ document.addEventListener('keydown', event => {
   if (!startMenu.hidden) { setStart(false); start.focus(); }
   else if (active && active.id !== 'welcome') closeWindow(active,'closed');
 });
-mobile.addEventListener('change',() => showActive(active));
+mobile.addEventListener('change',() => {
+  if (!mobile.matches) for (const state of windows.values()) state.sheetMotion?.finish();
+  showActive(active);
+});
+reducedMotion.addEventListener('change',() => {
+  if (reducedMotion.matches) for (const state of windows.values()) state.sheetMotion?.finish();
+});
 window.addEventListener('resize', () => {
   if (mobile.matches) return;
   for (const {el,status} of windows.values()) {

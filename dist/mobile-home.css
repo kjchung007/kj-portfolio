@@ -1,5 +1,5 @@
 .mobile-status,.mobile-home,.mobile-dock,.mobile-home-button,.mobile-skip,
-.mobile-note-overview,.mobile-note-title,.mobile-sound-label { display:none }
+.mobile-note-overview,.mobile-note-title { display:none }
 
 @media (max-width:700px) {
   body {
@@ -63,7 +63,7 @@
     padding:0; border:0; background:none; color:var(--cream); font-size:clamp(.69rem,3.35vw,.88rem);
     font-weight:700; line-height:1.15; text-align:center; text-decoration:none;
   }
-  .mobile-tile,.mobile-tools #sound>.pixel-icon {
+  .mobile-tile {
     width:clamp(49px,17vw,66px); aspect-ratio:1; display:grid; place-items:center;
     background:#142f2a; border:1.5px solid var(--phone-outline); border-radius:12px;
   }
@@ -74,9 +74,6 @@
     gap:2px; padding:8px 5px; background:#294a3d;
   }
   .folder-preview>.pixel-icon { width:100%; max-width:17px; border-radius:2px }
-  .mobile-tools #sound { width:auto; height:auto; color:var(--cream) }
-  .mobile-tools #sound>.pixel-icon { margin:0; background-color:#142f2a; background-repeat:no-repeat }
-  .mobile-sound-label { display:block }
   .mobile-page-control {
     position:absolute; inset:auto 50% 0 auto; transform:translateX(50%); display:flex; gap:1px;
   }
@@ -172,8 +169,5 @@
   #window-notepad.mobile-note-editing .editor-status #note-shortcut { display:none }
   #window-notepad.mobile-note-editing .notepad-editor { min-height:210px; flex:1 0 auto }
 
-  @media (prefers-reduced-motion:no-preference) {
-    .desktop .window.active:not(.welcome,#window-projects) { animation:mobile-sheet-in 220ms cubic-bezier(.16,1,.3,1) }
-    @keyframes mobile-sheet-in { from { transform:translateY(34px); opacity:.5 } }
-  }
+  .desktop .window.sheet-leaving { pointer-events:none }
 }
