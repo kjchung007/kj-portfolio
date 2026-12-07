@@ -29,6 +29,15 @@ function action(label, id, className = 'classic') {
   return button;
 }
 
+export function showReplyAction(actions, projects, id) {
+  const labels = {contact:'Open Contact', about:'Open About Me', resume:'View résumé'};
+  const project = projects.get(id);
+  const label = Object.hasOwn(labels, id) ? labels[id] : project && 'Open ' + project.name;
+  if (!label) return;
+  actions.replaceChildren(action(label, id));
+  actions.hidden = false;
+}
+
 export function showPortfolioOverview(details, actions, projects, kind, question) {
   const intro = kind === 'intro';
   const malay = /^(?:siapa|kenalkan|ceritakan|projek|apa projek|senaraikan)/i.test(question);

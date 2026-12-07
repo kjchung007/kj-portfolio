@@ -21,7 +21,7 @@ export default {
       return reply({error:'That question is too long.'}, 413);
     }
 
-    let question;
+    let question, previousTopic;
     try {
       const reader = request.body?.getReader();
       const decoder = new TextDecoder();
@@ -39,6 +39,7 @@ export default {
       }
       const input = JSON.parse(body + decoder.decode());
       question = typeof input?.question === 'string' ? input.question.trim() : '';
+      previousTopic = input?.previousTopic;
     } catch {
       return reply({error:'I couldn’t read that question.'}, 400);
     }
@@ -58,6 +59,6 @@ export default {
       return reply({error:'Chat is temporarily offline.'}, 503);
     }
 
-    return reply(await answerQuestion(question));
+    return reply(await answerQuestion(question, previousTopic));
   }
 };

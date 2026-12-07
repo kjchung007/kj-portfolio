@@ -1,4 +1,4 @@
-import { showAnswerBullets, showPortfolioOverview, splitAnswer } from './pet-replies.js?v=penguin-quota';
+import { showAnswerBullets, showPortfolioOverview, showReplyAction, splitAnswer } from './pet-replies.js?v=quick-actions';
 
 const desktopLines = [
   ['Hiring in Sabah?\nTry Croc on Tree.', 'croc-on-tree'],
@@ -56,6 +56,7 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow) {
   let mobileLift = 0;
   let mobileFall;
   let replyState = 'ready';
+  let previousTopic;
   let nextThinkingLine = 0;
   let thinkingTimer;
   let asleepUntil = 0;
@@ -279,15 +280,16 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow) {
       const response = await fetch('/api/ask', {
         method:'POST',
         headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({question}),
+        body:JSON.stringify({question, previousTopic}),
         signal:AbortSignal.timeout(18000)
       });
       const result = await response.json();
       if (response.ok && typeof result.answer === 'string') {
+        if (typeof result.topic === 'string') previousTopic = result.topic;
         setReply('answer', result.answer);
         if (result.overview === 'intro' || result.overview === 'projects') {
           showPortfolioOverview(details, actions, projects, result.overview, question);
-        }
+        } else showReplyAction(actions, projects, result.action);
         if (input.value.trim() === question) input.value = '';
       } else if (response.status === 429 && result.code === 'daily_limit' && sleepUntil(result.retryAt, result.error)) {
         return;
