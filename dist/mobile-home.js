@@ -1,4 +1,4 @@
-import {connectMobileDragging} from './desktop-drag.js?v=mobile-grid';
+import {connectMobileDragging} from './desktop-drag.js?v=desktop-grid';
 
 export function connectMobileHome({mobile, projects, icon, github, desktop, reducedMotion, saveStickyRow}) {
   const home = desktop.querySelector('.mobile-home');

@@ -13,7 +13,7 @@
     background:#06112b;
   }
   body.mobile-project-detail-open { --phone-sheet:min(81dvh,750px) }
-  .desktop-skip,.menu-bar .wordmark,.desktop .launchers,.desktop .sticky-board,
+  .desktop-skip,.menu-bar .wordmark,.desktop .launchers,
   .desktop .placed-notes,.desktop #window-welcome,.taskbar>#start,.taskbar>#tasks,
   .taskbar>.system-tray,.taskbar>.start-menu,#sound { display:none }
   .mobile-skip { display:block }

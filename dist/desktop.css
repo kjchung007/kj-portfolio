@@ -43,8 +43,6 @@ button { cursor:pointer }
   pointer-events:none; -webkit-user-drag:none;
 }
 .launcher .pixel-icon { width:clamp(32px,6.5vh,58px); height:clamp(32px,6.5vh,58px) }
-.sticky-board { position:absolute; z-index:0; top:7%; right:3%; width:clamp(150px,17vw,215px) }
-.pinned-notes { display:grid; gap:9px }
 .sticky-card {
   position:relative; padding:13px 14px 19px; border:2px solid #273421; background:#fff0aa;
   color:#182b20; box-shadow:5px 5px #101f2580; font:bold .92rem/1.25 'Courier New',monospace;
@@ -62,9 +60,9 @@ button { cursor:pointer }
 .launcher.drop-ready .pixel-icon { transform:translateY(-5px) rotate(-9deg) scale(1.15); filter:drop-shadow(0 3px 3px #060b15bb) }
 .placed-notes { position:absolute; z-index:0; inset:0; pointer-events:none }
 .placed-notes .sticky-card {
-  position:absolute; width:clamp(150px,17vw,215px); left:var(--note-x); top:var(--note-y); pointer-events:auto;
-  transform:translate(calc(var(--drag-x,0px) - var(--note-x)),calc(var(--drag-y,0px) - var(--note-y)));
+  position:absolute; width:clamp(150px,17vw,215px); pointer-events:auto;
 }
+.desktop-grid-overflow { visibility:hidden }
 .welcome-pet { display:block; width:100%; image-rendering:pixelated }
 .window { position:absolute; display:flex; flex-direction:column; width:min(680px,calc(100% - 140px)); max-height:calc(100% - 12px); border:2px solid var(--ink); padding:3px; background:var(--shell); box-shadow:inset 2px 2px #fffdf1,inset -2px -2px var(--shade),5px 6px #163e3380 }
 .window.welcome { top:13%; left:13%; width:min(850px,75%); }
@@ -142,7 +140,6 @@ p,li { line-height:1.55 }
   .placed-notes { position:static; order:4; display:grid; gap:9px; width:min(100%,240px); align-self:flex-end; pointer-events:auto }
   .placed-notes .sticky-card { position:relative; width:auto; inset:auto; transform:none }
   .sticky-card[data-note] { cursor:auto; touch-action:auto }
-  .sticky-board { position:static; order:3; align-self:flex-end; width:min(100%,240px); margin-bottom:12px }
   .launcher { min-height:77px }
   .launcher .pixel-icon { width:44px; height:44px }
   .window.welcome { position:relative; inset:auto!important; width:100%!important; order:1; max-height:none }
@@ -261,10 +258,9 @@ p,li { line-height:1.55 }
 .launchers { z-index:1; pointer-events:none }
 .launcher { pointer-events:auto }
 @media (min-width:701px) {
-  .launchers { max-height:95%; overflow:auto; scrollbar-width:none; gap:4px }
+  .launchers { inset:0; width:auto }
   .launcher .pixel-icon { width:clamp(20px,calc((100dvh - 409px)/9),52px); height:clamp(20px,calc((100dvh - 409px)/9),52px) }
-  .launcher { touch-action:none; user-select:none }
-  .launcher-placed { position:fixed; z-index:1 }
+  .launcher { position:absolute; width:103px; touch-action:none; user-select:none }
   .launcher-dragging { z-index:2; cursor:grabbing!important }
 }
 .pet-sprite { display:block; width:100%; height:100%; background:url('assets/desktop-pet-poses.png') 2.4% 43% / 417.7% 129.3% no-repeat; image-rendering:pixelated; transform-origin:50% 100%; pointer-events:none }

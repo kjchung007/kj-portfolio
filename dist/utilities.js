@@ -194,14 +194,6 @@ function fillNotePreview(title, body, note) {
   body.textContent = rest.length ? rest.join('\n') : note.text;
 }
 
-function notePosition(rect, bounds) {
-  const percent = (offset, available) => 100 * Math.min(1, Math.max(0, offset / Math.max(1,available)));
-  return {
-    x:percent(rect.left - bounds.left, bounds.width - rect.width),
-    y:percent(rect.top - bounds.top, bounds.height - rect.height)
-  };
-}
-
 export function saveMobileStickyRow(row) {
   try {
     const notes = readStickies();
@@ -212,8 +204,7 @@ export function saveMobileStickyRow(row) {
   }
 }
 
-export function connectStickyNotes(desktop, mobile, placeSticky) {
-  const board = desktop.querySelector('.pinned-notes');
+export function connectStickyNotes(desktop, mobile, placeSticky, desktopGrid) {
   const placed = desktop.querySelector('.placed-notes');
   const widget = desktop.querySelector('.mobile-sticky');
   const widgetSlot = widget.parentElement;
@@ -234,27 +225,30 @@ export function connectStickyNotes(desktop, mobile, placeSticky) {
       fillNotePreview(widget.querySelector('strong'), widget.querySelector('small'), widgetNote);
       placeSticky(widgetNote.mobileRow ?? 1 + Math.round((widgetNote.mobilePosition?.y ?? 0) / 25));
     }
-    board.replaceChildren();
-    placed.replaceChildren();
-    for (const note of pinned) {
-      const card = document.createElement('article');
-      card.className = 'sticky-card';
-      card.dataset.note = note.id;
-      const title = document.createElement('strong');
-      const body = document.createElement('p');
-      fillNotePreview(title, body, note);
-      card.append(title, body);
-      if (note.position) {
-        card.style.setProperty('--note-x', note.position.x + '%');
-        card.style.setProperty('--note-y', note.position.y + '%');
+    const current = new Map([...placed.children].map(card => [card.dataset.note, card]));
+    const entries = pinned.map(note => {
+      let card = current.get(note.id);
+      if (!card) {
+        card = document.createElement('article');
+        card.className = 'sticky-card';
+        card.dataset.note = note.id;
+        card.append(document.createElement('strong'), document.createElement('p'));
         placed.append(card);
-      } else board.append(card);
+      }
+      current.delete(note.id);
+      fillNotePreview(...card.children, note);
+      return {card, position:note.position};
+    });
+    for (const card of current.values()) {
+      card.remove();
     }
+    desktopGrid.setNotes(entries);
   });
   desktop.addEventListener('pointerdown', event => {
     const card = event.target.closest('[data-note]');
     if (!card || draggedNote || event.button !== 0 || mobile.matches) return;
     event.preventDefault();
+    card.getAnimations().forEach(animation => animation.cancel());
     draggedNote = {card, pointer:event.pointerId, x:event.clientX, y:event.clientY, moved:false};
     desktop.setPointerCapture(event.pointerId);
   });
@@ -293,8 +287,8 @@ export function connectStickyNotes(desktop, mobile, placeSticky) {
           );
         }
       } else {
-        const position = notePosition(dropped, desktop.getBoundingClientRect());
-        writeStickies(readStickies().map(note => note.id === card.dataset.note ? {...note, position} : note));
+        const position = desktopGrid.snapDrop(card, dropped);
+        if (position) writeStickies(readStickies().map(note => note.id === card.dataset.note ? {...note, position} : note));
       }
     } catch { card.focus(); }
   }
