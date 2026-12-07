@@ -1,12 +1,12 @@
 const tracks = [
-  { title: 'Harbour Lights', file: 'harbour-lights', cover: 'sunrise', style: 'Warm keys · Soft lo-fi', artist: 'KJ OS' },
-  { title: 'After the Rain', file: 'after-the-rain', cover: 'day', style: 'Soft plucks · Downtempo', artist: 'KJ OS' },
-  { title: 'Coffee Piano', file: 'coffee-piano', cover: 'sunrise', style: 'Soft piano', artist: 'Lofee' },
-  { title: 'Rainy Rest', file: 'rainy-rest', cover: 'day', style: 'Rainy lo-fi', artist: 'Lofee' },
-  { title: 'Ghost Town', file: 'ghost-town', cover: 'night', style: 'Late-night lo-fi', artist: 'Lofee' }
+  { title: 'Harbour Lights', file: 'harbour-lights', style: 'Warm keys · Soft lo-fi', artist: 'KJ OS' },
+  { title: 'After the Rain', file: 'after-the-rain', style: 'Soft plucks · Downtempo', artist: 'KJ OS' },
+  { title: 'Coffee Piano', file: 'coffee-piano', style: 'Soft piano', artist: 'Lofee' },
+  { title: 'Rainy Rest', file: 'rainy-rest', style: 'Rainy lo-fi', artist: 'Lofee' },
+  { title: 'Ghost Town', file: 'ghost-town', style: 'Late-night lo-fi', artist: 'Lofee' }
 ];
 
-const cover = track => 'assets/music-' + track.cover + '.jpg';
+const cover = track => 'assets/music-covers/' + track.file + '.webp';
 export const musicMarkup = `<div class="music-library">
   <div class="music-hero">
     <img class="music-cover" src="${cover(tracks[0])}" alt="">
@@ -64,7 +64,9 @@ export function connectMusic(window) {
       audio.src = 'assets/audio/' + track.file + '.mp3';
       find('[data-current]').textContent = track.title;
       find('[data-artist]').textContent = track.artist;
-      find('.music-track img').src = cover(track);
+      const artwork = cover(track);
+      find('.music-cover').src = artwork;
+      find('.music-track img').src = artwork;
       showProgress();
     }
     play();
