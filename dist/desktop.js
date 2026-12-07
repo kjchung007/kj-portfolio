@@ -1,9 +1,9 @@
 const desktop = document.querySelector('#desktop');
 import { musicMarkup, connectMusic } from './music.js';
 import { utilityMarkup, connectUtility, connectStickyNotes } from './utilities.js?v=phone-home';
-import { connectPet } from './pet.js?v=penguin-simple';
+import { connectPet } from './pet.js?v=mobile-penguin';
 import { connectDesktopIconDragging } from './desktop-drag.js';
-import { connectMobileHome } from './mobile-home.js?v=sheet-motion';
+import { connectMobileHome } from './mobile-home.js?v=mobile-penguin';
 import { connectWallpaper } from './wallpaper.js?v=living-desktop';
 import { projectStory } from './project-story.js?v=illustrated-projects';
 const tasks = document.querySelector('#tasks');
@@ -76,8 +76,8 @@ const projectDetails = {
     ['Finish and export', 'The track editor brings playback, trimming and fades together. Users can revisit saved work in their private history and export a WAV file.']]
 };
 
-const icon = name => name.endsWith('.png')
-  ? `<img class="pixel-icon project-logo${name.startsWith('kj-') ? ' utility-icon' : ''}" src="assets/${name}" alt="">`
+const icon = (name, mobileProject = false) => name.endsWith('.png')
+  ? `<img class="pixel-icon project-logo${name.startsWith('kj-') ? ' utility-icon' : ''}${name === 'croc-on-tree-logo.png' ? ' croc-project-logo' : ''}" src="assets/${mobileProject && name === 'look-logo.png' ? 'look-logo-clear.png' : name}" alt="">`
   : `<span class="pixel-icon" data-icon="${name}" aria-hidden="true"></span>`;
 function appLinks(className) {
   return apps.map(([id, label, art]) =>
@@ -88,7 +88,7 @@ launchers.innerHTML = appLinks('launcher') +
 startMenu.innerHTML = appLinks('start-item');
 connectStickyNotes(desktop);
 connectDesktopIconDragging(desktop, launchers, mobile);
-connectMobileHome({mobile, projects, icon, github, desktop, reducedMotion});
+const {connectFolder, expandFolder} = connectMobileHome({mobile, projects, icon, github, desktop, reducedMotion});
 function setStart(open) {
   startMenu.hidden = !open;
   start.setAttribute('aria-expanded', String(open));
@@ -108,7 +108,19 @@ const appContent = {
     <div class="explorer-toolbar"><div class="address"><span>Address</span><strong>${icon('folder')} Desktop / Projects</strong></div><button class="classic" data-view-toggle aria-pressed="false">List</button></div>
     <div class="explorer-files" aria-label="Project files">${projects.map(p =>
       `<button class="explorer-file" data-open="${p.id}"><span class="file-art">${icon(p.icon)}${p.live ? '<span class="live-badge">Live</span>' : ''}</span><strong>${p.name}</strong></button>`).join('')}</div>
-    <div class="explorer-status">${projects.length} items</div></div>`,
+    <div class="explorer-status">${projects.length} items</div></div>
+    <div class="mobile-folder">
+      <button type="button" class="mobile-folder-backdrop" data-control="close" aria-label="Close Projects folder" tabindex="-1"></button>
+      <div class="mobile-folder-panel">
+        <header><h2>Projects</h2><button type="button" data-control="close" aria-label="Close Projects folder">×</button></header>
+        <div class="mobile-folder-track">${[projects.slice(0,4),projects.slice(4)].map((page, index) =>
+          `<div class="mobile-folder-page" aria-label="Projects page ${index+1}">${page.map(p =>
+            `<button type="button" class="mobile-app mobile-project-icon" data-open="${p.id}">
+              <span class="mobile-tile" aria-hidden="true">${icon(p.icon, true)}</span><span>${p.name}</span></button>`).join('')}</div>`).join('')}</div>
+        <div class="mobile-folder-dots" aria-label="Projects pages">${[1,2].map(n =>
+          `<button type="button" aria-label="Projects page ${n}"></button>`).join('')}</div>
+      </div>
+    </div>`,
   resume: `<div class="pdf-toolbar"><a class="classic" href="${resume}" download>Download PDF</a></div>
     <div class="pdf-preview"><img src="assets/resume-page-1.png" alt="Chung Kai Jian’s résumé, page 1"></div>`,
   contact: `<h2>Get in touch</h2><p>Have a developer opportunity or a project in mind? I’d love to hear from you.</p><p><a href="mailto:kjchung007@gmail.com">kjchung007@gmail.com</a></p>
@@ -184,6 +196,7 @@ function createWindow(id) {
   }
   desktop.append(el);
   if (id === 'music') connectMusic(el);
+  if (id === 'projects') connectFolder(el);
   if (id in utilityMarkup) connectUtility(id, el);
   if (project) connectProjectTabs(el);
   el.style.left = Math.min(Math.max(116, desktop.clientWidth * .17 + windows.size % 4 * 26), Math.max(0,desktop.clientWidth - el.offsetWidth - 8)) + 'px';
@@ -277,6 +290,7 @@ function openWindow(id, opener, updateLink = true) {
   if (opener instanceof HTMLElement && !state.el.contains(opener)) state.opener = opener;
   state.status = 'open';
   focusWindow(state,Boolean(opener));
+  if (mobile.matches && id === 'projects' && opener?.closest('.mobile-apps')) expandFolder(state.el);
   if (from) animateMotion(state, from, state.el.getBoundingClientRect(), 'restore');
   if (updateLink) syncLink();
 }

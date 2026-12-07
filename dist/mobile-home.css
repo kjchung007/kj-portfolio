@@ -1,5 +1,5 @@
 .mobile-status,.mobile-home,.mobile-dock,.mobile-home-button,.mobile-skip,
-.mobile-note-overview,.mobile-note-title { display:none }
+.mobile-note-overview,.mobile-note-title,.mobile-folder { display:none }
 
 @media (max-width:700px) {
   body {
@@ -15,7 +15,7 @@
   body.mobile-project-detail-open { --phone-sheet:min(81dvh,750px) }
   .desktop-skip,.menu-bar .wordmark,.desktop .launchers,.desktop .sticky-board,
   .desktop .placed-notes,.desktop #window-welcome,.taskbar>#start,.taskbar>#tasks,
-  .taskbar>.system-tray,.taskbar>.start-menu { display:none }
+  .taskbar>.system-tray,.taskbar>.start-menu,#sound { display:none }
   .mobile-skip { display:block }
   .menu-bar {
     display:block;
@@ -104,31 +104,25 @@
   }
   .mobile-home-button::after { content:''; height:4px; width:88px; border-radius:4px; display:block; margin:auto; background:var(--cream) }
   .mobile-app-open .mobile-home-button::after { background:#17342d }
-  .mobile-app-open :is(.mobile-home,.mobile-dock) { visibility:hidden }
+  .mobile-app-open:not(.mobile-projects-open) :is(.mobile-home,.mobile-dock) { visibility:hidden }
   .mobile-app-open .taskbar { background:transparent }
-  .mobile-app-open:not(.mobile-projects-open) .desktop {
-    background-position:right top;
-    background-size:auto max(100px,calc(100dvh - var(--phone-sheet) - var(--phone-status)));
+  .desktop-pet {
+    right:auto;
+    left:clamp(10px,var(--mobile-pet-left,calc(100% - 76px)),calc(100% - 72px))!important;
+    bottom:calc(var(--phone-dock) + 27px);
+    translate:0 calc(-1 * var(--mobile-pet-lift,0px));
   }
-  .mobile-app-open:not(.mobile-projects-open) .live-wallpaper {
-    height:max(100px,calc(100dvh - var(--phone-sheet) - var(--phone-status)));
-  }
-
-  .desktop-pet { right:14px; bottom:calc(var(--phone-dock) + 4px) }
-  .desktop-pet:not(.pet-chat-active) .pet-grab::before {
-    content:'Ask me'; position:absolute; bottom:68%; right:89%; padding:4px 7px; border:1px solid var(--ink);
-    border-radius:5px; background:var(--cream); color:var(--ink); font-weight:700; font-size:.72rem; white-space:nowrap;
-  }
-  .mobile-app-open .desktop-pet { bottom:calc(var(--phone-sheet) + 4px) }
-  .mobile-app-open .desktop-pet:not(.pet-chat-active) .pet-grab::before { display:none }
-  .mobile-projects-open .desktop-pet { display:none }
+  .mobile-projects-open .desktop-pet,.desktop[data-mobile-page="1"] .desktop-pet { display:none }
 
   .desktop .window:not(.welcome) {
     inset:auto 0 0!important; width:100%!important; height:var(--phone-sheet)!important; max-height:none;
     border:1px solid var(--phone-outline); border-bottom:0; border-radius:14px 14px 0 0;
     padding:0 0 calc(24px + env(safe-area-inset-bottom)); background:var(--phone-paper); box-shadow:0 -6px 20px #04132342;
   }
-  .desktop #window-projects { inset:var(--phone-status) 0 0!important; height:auto!important; border:0; border-radius:0 }
+  .desktop #window-projects {
+    position:fixed; inset:0!important; height:auto!important; max-height:none;
+    padding:0; border:0; border-radius:0; background:none; box-shadow:none;
+  }
   .desktop .window:not(.welcome) .title-bar {
     position:relative; min-height:67px; color:#142e27; background:transparent; padding:16px 15px 0;
     font:700 1.22rem/1.2 Tahoma,sans-serif; border-bottom:1px solid #7b9888; margin-inline:12px;
@@ -148,9 +142,44 @@
     background:transparent; color:#142e27; font-size:1.5rem; padding:0;
   }
   .desktop .window:not(.welcome) .window-body { border:0; box-shadow:none; background:var(--phone-paper) }
-  #window-projects .explorer-toolbar { display:none }
-  #window-projects .explorer-files { grid-template-columns:repeat(auto-fit,minmax(86px,1fr)); gap:12px }
-  #window-projects .explorer-file { min-height:105px }
+  .desktop #window-projects > .title-bar,#window-projects .file-explorer { display:none }
+  .desktop #window-projects .window-body { overflow:hidden; padding:0; background:none }
+  .mobile-folder {
+    position:relative; display:grid; place-items:center; height:100%;
+    padding:max(12px,env(safe-area-inset-top)) 16px max(12px,env(safe-area-inset-bottom));
+  }
+  .desktop #window-projects .mobile-folder-backdrop {
+    position:absolute; inset:0; width:100%; height:100%; padding:0; border:0;
+    background:#08162882; backdrop-filter:blur(7px);
+  }
+  .mobile-folder-panel {
+    position:relative; width:min(100%,328px); max-height:100%; overflow:auto;
+    padding:12px 14px 8px; border:1px solid #95ada3; border-radius:24px;
+    background:#e4ede4f5; box-shadow:0 14px 48px #07153080; color:#142e27;
+  }
+  .mobile-folder-panel header { display:flex; align-items:center; justify-content:space-between; padding-left:8px }
+  .mobile-folder-panel h2 { margin:0; font-size:1.35rem }
+  .mobile-folder-track {
+    display:flex; overflow-x:auto; scroll-snap-type:x mandatory;
+    overscroll-behavior-x:contain; scrollbar-width:none;
+  }
+  .mobile-folder-page {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-rows:repeat(2,auto); gap:12px 8px;
+    flex:0 0 100%; padding:6px 4px; min-width:0; scroll-snap-align:start;
+  }
+  .mobile-folder-page .mobile-app { color:inherit; min-height:78px }
+  .mobile-folder-page .mobile-tile { background:#fffdf5; border:0 }
+  .mobile-folder-page .mobile-tile>.pixel-icon { width:100%; height:100%; border-radius:inherit }
+  .mobile-folder-page [data-open=look] .mobile-tile { background:none }
+  .mobile-folder-page [data-open=croc-on-tree] .mobile-tile { border-radius:0 }
+  .folder-preview .croc-project-logo { border-radius:0 }
+  .mobile-folder-dots { display:flex; justify-content:center }
+  .mobile-folder-dots button { width:44px; height:36px; border:0; background:none }
+  .mobile-folder-dots button::after {
+    content:''; display:block; margin:auto; width:7px; height:7px; border-radius:50%; background:#738a80;
+  }
+  .mobile-folder-dots button[aria-current]::after { background:#214436 }
   .desktop-note-title { display:none }
   .mobile-note-title { display:inline }
   #window-notepad:not(.mobile-note-editing) .window-body { background:var(--phone-paper) }

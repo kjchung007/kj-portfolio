@@ -52,6 +52,9 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow) {
   const small = matchMedia('(max-width: 700px)');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let x, feet, perch, drag, fall, target, dropHighlight, entrance;
+  let mobileX, mobileGoal;
+  let mobileLift = 0;
+  let mobileFall;
   let replyState = 'ready';
   let nextThinkingLine = 0;
   let thinkingTimer;
@@ -493,28 +496,110 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow) {
     }
   }
 
+  function paceMobile(now, delta) {
+    const width = desktop.clientWidth;
+    const leftEdge = 10;
+    const rightEdge = Math.max(leftEdge,width-72);
+    if (mobileX === undefined) {
+      mobileX = Math.max(leftEdge,rightEdge-4);
+      setPose('idle', now, 950);
+    }
+    if (pose === 'walk' && mobileGoal !== undefined) {
+      const goal = clamp(mobileGoal,leftEdge,rightEdge);
+      const distance = goal-mobileX;
+      mobileX += Math.sign(distance)*Math.min(Math.abs(distance),delta);
+      pet.style.setProperty('--mobile-pet-left', mobileX + 'px');
+      if (mobileX === goal) {
+        mobileGoal = undefined;
+        setPose('idle',now,2000+Math.random()*1600);
+      }
+    } else if (now >= until && rightEdge-leftEdge > 40) {
+      const direction = mobileX > (leftEdge+rightEdge)/2 ? -1 : 1;
+      mobileGoal = clamp(mobileX+direction*(70+Math.random()*75),leftEdge,rightEdge);
+      pet.dataset.direction = direction < 0 ? 'left' : 'right';
+      setPose('walk',now);
+    }
+  }
+
+  function setMobileLift(lift) {
+    lift = Math.round(lift * 10) / 10;
+    if (mobileLift === lift) return;
+    mobileLift = lift;
+    pet.style.setProperty('--mobile-pet-lift', lift + 'px');
+    if (!bubble.hidden) positionBubble();
+  }
+
+  function followMobileSheet(now, sheet) {
+    if (sheet && !sheet.classList.contains('sheet-leaving')) {
+      if (mobileFall) {
+        mobileFall = null;
+        if (!asleepUntil && chat.hidden) setPose('sit',now);
+      }
+      const floor = pet.getBoundingClientRect().bottom + mobileLift;
+      const ceiling = desktop.getBoundingClientRect().top + pet.offsetHeight + 4;
+      setMobileLift(clamp(floor-sheet.getBoundingClientRect().top+3,0,Math.max(0,floor-ceiling)));
+      return true;
+    }
+    if (reduced.matches) {
+      mobileFall = null;
+      setMobileLift(0);
+      return false;
+    }
+    if (!mobileFall && mobileLift > 0) {
+      mobileFall = {lift:mobileLift, start:now, duration:clamp(Math.sqrt(mobileLift/2100)*1000,160,400)};
+      if (!asleepUntil && chat.hidden) setPose('fall',now);
+    }
+    if (!mobileFall) return false;
+    const progress = clamp((now-mobileFall.start)/mobileFall.duration,0,1);
+    setMobileLift(mobileFall.lift*(1-progress**2));
+    if (progress === 1) {
+      mobileFall = null;
+      if (!asleepUntil && chat.hidden) setPose('land',now,420);
+    }
+    return true;
+  }
+
   function update(now) {
     const delta = Math.min(40, now - lastFrame) / 1000 * WALK_SPEED;
     lastFrame = now;
     requestAnimationFrame(update);
     if (document.hidden) return;
-    if (asleepUntil) {
-      if (!small.matches) {
-        const height = desktop.clientHeight;
-        if (feet !== height) {
-          feet = height;
-          positionPet(null);
-        }
-      }
-      return;
-    }
     if (small.matches) {
       if (entrance) {
         perch = null;
         fall = null;
         revealChat(now, entrance.keyboard);
       }
-      if (!chat.hidden && pose !== 'think' && now >= until && pose !== 'sit') setPose('sit', now);
+      if (desktop.dataset.mobilePage !== '0') {
+        closeChat();
+        mobileFall = null;
+        setMobileLift(0);
+        if (pose === 'walk' || pose === 'fall') setPose('idle',now,950);
+      } else {
+        const appOpen = document.body.classList.contains('mobile-app-open');
+        const projectsOpen = document.body.classList.contains('mobile-projects-open');
+        if (projectsOpen) {
+          mobileFall = null;
+          setMobileLift(0);
+          return;
+        }
+        const sheet = appOpen && desktop.querySelector('.window.active:not(.welcome,#window-projects)');
+        const following = followMobileSheet(now,sheet);
+        if (asleepUntil) return;
+        if (!chat.hidden) {
+          if (pose !== 'think' && now >= until && pose !== 'sit') setPose('sit', now);
+        } else if (appOpen) {
+          if (pose === 'walk') setPose('idle',now,950);
+        } else if (!following && !reduced.matches) paceMobile(now,delta);
+      }
+      return;
+    }
+    if (asleepUntil) {
+      const height = desktop.clientHeight;
+      if (feet !== height) {
+        feet = height;
+        positionPet(null);
+      }
       return;
     }
     if (x === undefined) x = desktop.clientWidth * .82;
@@ -617,6 +702,17 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow) {
     else closeChat(true);
   };
   for (const type of ['pointerdown','pointermove','keydown']) document.addEventListener(type, wake, {passive:true});
+  small.addEventListener('change', () => {
+    mobileGoal = undefined;
+    mobileFall = null;
+    setMobileLift(0);
+    if (!chat.hidden || entrance || asleepUntil) return;
+    if (small.matches) {
+      perch = fall = null;
+      hideSpeech();
+    }
+    setPose('idle',performance.now(),950);
+  });
   reduced.addEventListener('change', () => {
     if (chat.hidden && reduced.matches && pose === 'walk') {
       const now = performance.now();

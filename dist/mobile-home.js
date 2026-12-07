@@ -17,7 +17,7 @@ export function connectMobileHome({mobile, projects, icon, github, desktop, redu
     `<button type="button" class="mobile-app" data-open="${id}"><span class="mobile-tile" aria-hidden="true">${icon(art)}</span><span>${text}</span></button>`;
 
   mainApps.innerHTML = `<button type="button" class="mobile-app" data-open="projects">
-      <span class="mobile-tile folder-preview" aria-hidden="true">${projects.slice(0,6).map(p=>icon(p.icon)).join('')}</span>
+      <span class="mobile-tile folder-preview" aria-hidden="true">${projects.slice(0,6).map(p=>icon(p.icon, true)).join('')}</span>
       <span>Projects</span></button>`
     + shortcut('resume','Résumé','file')
     + shortcut('reminders','To Do','kj-todo.png')
@@ -32,6 +32,7 @@ export function connectMobileHome({mobile, projects, icon, github, desktop, redu
   let frame;
   function showPage(index) {
     visible = index;
+    desktop.dataset.mobilePage = String(index);
     pages.forEach((page,i) => {
       const current = i === index;
       page.inert = !current;
@@ -64,6 +65,7 @@ export function connectMobileHome({mobile, projects, icon, github, desktop, redu
   window.addEventListener('online',syncStatus);
   window.addEventListener('offline',syncStatus);
   syncStatus();
+  showPage(0);
 
   function fitScreen() {
     if (mobile.matches) {
@@ -76,4 +78,41 @@ export function connectMobileHome({mobile, projects, icon, github, desktop, redu
   }
   mobile.addEventListener('change',fitScreen);
   fitScreen();
+
+  const folder = desktop.querySelector('.mobile-apps [data-open=projects]');
+  return {
+    connectFolder(window) {
+      const track = window.querySelector('.mobile-folder-track');
+      const dots = [...window.querySelectorAll('.mobile-folder-dots button')];
+      const folderPages = [...track.children];
+      function selectPage(index) {
+        folderPages.forEach((page, i) => { page.inert = i !== index; });
+        dots.forEach((dot, i) => {
+          if (i === index) dot.setAttribute('aria-current','page');
+          else dot.removeAttribute('aria-current');
+        });
+      }
+      selectPage(0);
+      track.addEventListener('scroll', () => {
+        if (track.clientWidth) selectPage(Math.round(track.scrollLeft / track.clientWidth));
+      }, {passive:true});
+      dots.forEach((dot, index) => dot.addEventListener('click', () => {
+        track.scrollTo({left:index * track.clientWidth, behavior:reducedMotion.matches ? 'instant' : 'smooth'});
+      }));
+    },
+    expandFolder(window) {
+      const panel = window.querySelector('.mobile-folder-panel');
+      window.querySelector('.mobile-folder-track').scrollTo({left:0,behavior:'instant'});
+      const preview = folder.querySelector('.folder-preview').getBoundingClientRect();
+      const target = panel.getBoundingClientRect();
+      if (!preview.width || !target.width || reducedMotion.matches) return;
+      const x = preview.left + preview.width / 2 - target.left - target.width / 2;
+      const y = preview.top + preview.height / 2 - target.top - target.height / 2;
+      panel.getAnimations().forEach(animation => animation.cancel());
+      panel.animate([
+        {transform:`translate(${x}px,${y}px) scale(${preview.width / target.width},${preview.height / target.height})`,opacity:.5},
+        {transform:'none',opacity:1}
+      ], {duration:310,easing:'cubic-bezier(.22,1,.36,1)'});
+    }
+  };
 }
