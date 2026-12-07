@@ -6,10 +6,10 @@
 <meta name="description" content="Chung Kai Jian’s developer portfolio. Explore selected web and mobile projects from a retro Sandakan desktop.">
 <title>KJ OS · Kai Jian’s portfolio</title>
 <link rel="preload" href="assets/desktop-pet-chat.png" as="image">
-<link rel="stylesheet" href="desktop.css?v=penguin-simple">
+<link rel="stylesheet" href="desktop.css?v=mobile-drags">
 <link rel="stylesheet" href="project-story.css?v=illustrated-projects">
-<link rel="stylesheet" href="mobile-home.css?v=project-icons">
-<script src="desktop.js?v=mobile-penguin" type="module"></script>
+<link rel="stylesheet" href="mobile-home.css?v=mobile-drags">
+<script src="desktop.js?v=mobile-drags" type="module"></script>
 </head>
 <body>
 <a class="skip-link desktop-skip" href="#welcome-heading">Skip to introduction</a>
@@ -29,19 +29,18 @@
   <div class="desktop-selection" aria-hidden="true" hidden></div>
   <nav class="launchers" aria-label="Desktop apps"></nav>
   <aside class="sticky-board" aria-label="Wallpaper sticky notes">
-    <div class="sticky-card sticky-sample">
-      <strong>Currently tinkering</strong><p>AI tools, apps &amp; everyday ideas.</p>
-    </div>
     <div class="pinned-notes"></div>
   </aside>
   <div class="placed-notes" aria-label="Positioned sticky notes"></div>
   <div class="mobile-home" id="mobile-home" tabindex="-1">
     <div class="mobile-pages" aria-label="Home screen pages">
       <section class="mobile-page" aria-label="Home">
-        <button class="mobile-note" type="button" data-open="notepad">
-          <span><strong>Currently tinkering</strong><small>AI tools, apps &amp; everyday ideas.</small></span>
-          <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path d="M4 12h15m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>
-        </button>
+        <div class="mobile-sticky-slot" hidden>
+          <article class="mobile-note mobile-sticky">
+            <button class="mobile-sticky-open" type="button" data-open="notepad"><strong></strong><small></small></button>
+            <button class="mobile-sticky-trash" type="button" data-trash-sticky aria-label="Move sticky note to Recycle Bin" title="Move to Recycle Bin">×</button>
+          </article>
+        </div>
         <nav class="mobile-apps" aria-label="Portfolio apps"></nav>
       </section>
       <section class="mobile-page" aria-label="Tools" inert aria-hidden="true">

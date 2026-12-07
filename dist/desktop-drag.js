@@ -16,9 +16,11 @@ export function connectDesktopIconDragging(desktop, launchers, mobile) {
     const rect = icon.getBoundingClientRect();
     drag = {icon, id:event.pointerId, x:event.clientX, y:event.clientY, rect, moved:false};
   });
-  launchers.addEventListener('dragstart', event => {
-    if (!mobile.matches && event.target.closest('.launcher')) event.preventDefault();
-  });
+  for (const type of ['dragstart','contextmenu']) {
+    document.addEventListener(type, event => {
+      if (event.target.closest('.launcher,.mobile-app,.explorer-file,.start-item,#tasks button')) event.preventDefault();
+    });
+  }
   window.addEventListener('pointermove', event => {
     if (drag?.id !== event.pointerId) return;
     const {icon, x, y, rect} = drag;
@@ -73,4 +75,56 @@ export function connectDesktopIconDragging(desktop, launchers, mobile) {
     }
   }
   window.addEventListener('resize', fitPlacedIcons);
+}
+
+export function placeMobileItem(item, bounds, left, top) {
+  const rect = item.getBoundingClientRect();
+  const x = parseFloat(item.style.getPropertyValue('--mobile-drag-x')) || 0;
+  const y = parseFloat(item.style.getPropertyValue('--mobile-drag-y')) || 0;
+  left = Math.max(bounds.left, Math.min(left, bounds.right - rect.width));
+  top = Math.max(bounds.top, Math.min(top, bounds.bottom - rect.height));
+  item.style.setProperty('--mobile-drag-x', left - rect.left + x + 'px');
+  item.style.setProperty('--mobile-drag-y', top - rect.top + y + 'px');
+}
+
+export function connectMobileDragging({root, mobile, selector, boundsFor, onDrop}) {
+  let drag;
+  let cancelledClick;
+  let cancelTimer;
+
+  root.addEventListener('pointerdown', event => {
+    const item = event.target.closest(selector);
+    if (!mobile.matches || !item || event.button !== 0 || drag || event.target.closest('[data-trash-sticky]')) return;
+    drag = {item, id:event.pointerId, x:event.clientX, y:event.clientY, rect:item.getBoundingClientRect(), moved:false};
+  });
+  window.addEventListener('pointermove', event => {
+    if (drag?.id !== event.pointerId) return;
+    const {item, x, y, rect} = drag;
+    if (!drag.moved) {
+      if (Math.hypot(event.clientX - x, event.clientY - y) < 6) return;
+      drag.moved = true;
+      item.classList.add('mobile-item-dragging');
+      item.setPointerCapture(event.pointerId);
+    }
+    placeMobileItem(item, boundsFor(item), rect.left + event.clientX - x, rect.top + event.clientY - y);
+  });
+  function finish(event) {
+    if (drag?.id !== event.pointerId) return;
+    const {item, moved} = drag;
+    if (event.type === 'lostpointercapture' && moved && event.target !== item) return;
+    drag = null;
+    if (!moved) return;
+    item.classList.remove('mobile-item-dragging');
+    cancelledClick = item;
+    clearTimeout(cancelTimer);
+    cancelTimer = setTimeout(() => { cancelledClick = null; }, 400);
+    if (event.type === 'pointerup') onDrop?.(item, boundsFor(item));
+  }
+  for (const type of ['pointerup','pointercancel','lostpointercapture']) window.addEventListener(type, finish);
+  root.addEventListener('click', event => {
+    if (!event.detail || !cancelledClick?.contains(event.target)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    cancelledClick = null;
+  }, true);
 }

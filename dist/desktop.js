@@ -1,9 +1,9 @@
 const desktop = document.querySelector('#desktop');
 import { musicMarkup, connectMusic } from './music.js';
-import { utilityMarkup, connectUtility, connectStickyNotes } from './utilities.js?v=phone-home';
-import { connectPet } from './pet.js?v=mobile-penguin';
-import { connectDesktopIconDragging } from './desktop-drag.js';
-import { connectMobileHome } from './mobile-home.js?v=mobile-penguin';
+import { utilityMarkup, connectUtility, connectStickyNotes } from './utilities.js?v=mobile-drags';
+import { connectPet } from './pet.js?v=mobile-drags';
+import { connectDesktopIconDragging } from './desktop-drag.js?v=mobile-drags';
+import { connectMobileHome } from './mobile-home.js?v=mobile-drags';
 import { connectWallpaper } from './wallpaper.js?v=living-desktop';
 import { projectStory } from './project-story.js?v=illustrated-projects';
 const tasks = document.querySelector('#tasks');
@@ -86,7 +86,7 @@ function appLinks(className) {
 launchers.innerHTML = appLinks('launcher') +
   `<a class="launcher" href="${github}" target="_blank" rel="noopener"><img class="pixel-icon github-mark" src="assets/github-mark.svg" alt=""><span>GitHub</span></a>`;
 startMenu.innerHTML = appLinks('start-item');
-connectStickyNotes(desktop);
+connectStickyNotes(desktop, mobile);
 connectDesktopIconDragging(desktop, launchers, mobile);
 const {connectFolder, expandFolder} = connectMobileHome({mobile, projects, icon, github, desktop, reducedMotion});
 function setStart(open) {

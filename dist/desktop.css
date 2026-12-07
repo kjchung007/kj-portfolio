@@ -36,6 +36,12 @@ button { cursor:pointer }
 .launcher:hover,.launcher:focus-visible { background:#fff6e180; border-color:var(--green) }
 .launcher span:last-child { padding:2px 5px; background:var(--cream); border:1px solid var(--ink); font:bold .82rem 'Courier New',monospace }
 .pixel-icon { display:inline-block; width:18px; height:18px; flex-shrink:0; vertical-align:middle }
+:is(.launcher,.mobile-app,.explorer-file,.start-item,#tasks button) {
+  user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
+}
+:is(.launcher,.mobile-app,.explorer-file,.start-item,#tasks button) img {
+  pointer-events:none; -webkit-user-drag:none;
+}
 .launcher .pixel-icon { width:clamp(32px,6.5vh,58px); height:clamp(32px,6.5vh,58px) }
 .sticky-board { position:absolute; z-index:0; top:7%; right:3%; width:clamp(150px,17vw,215px) }
 .pinned-notes { display:grid; gap:9px }

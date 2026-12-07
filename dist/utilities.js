@@ -1,8 +1,11 @@
+import {connectMobileDragging, placeMobileItem} from './desktop-drag.js?v=mobile-drags';
+
 const noteKey = 'kj-os.notepad';
 const reminderKey = 'kj-os.reminders';
 const stickyKey = 'kj-os.stickies';
 const stickyChanged = 'sticky-notes-changed';
 const stickyLimit = 3;
+const defaultSticky = {id:'currently-tinkering', text:'Currently tinkering\nAI tools, apps & everyday ideas.'};
 const formatDate = new Intl.DateTimeFormat(undefined, {dateStyle:'medium'});
 
 export const utilityMarkup = {
@@ -111,7 +114,7 @@ function connectNotepad(el) {
     }
     try {
       const notes = readStickies();
-      const pinned = notes.filter(note => !note.deletedAt);
+      const pinned = visibleNotes(notes);
       if (pinned.some(note => note.text === text)) {
         status.textContent = 'This note is already pinned.';
       } else if (pinned.length >= stickyLimit) {
@@ -156,7 +159,9 @@ function connectFeedback(form) {
 }
 
 function readStickies() {
-  const notes = JSON.parse(localStorage.getItem(stickyKey) ?? '[]');
+  const saved = localStorage.getItem(stickyKey);
+  if (saved === null) return [defaultSticky];
+  const notes = JSON.parse(saved);
   return Array.isArray(notes) ? notes : [];
 }
 
@@ -182,8 +187,7 @@ function onStickiesChanged(render) {
 }
 
 function visibleNotes(notes) {
-  const pinned = notes.filter(note => !note.deletedAt);
-  return pinned.length ? pinned : [{text:'Currently tinkering\nAI tools, apps & everyday ideas.'}];
+  return notes.filter(note => !note.deletedAt);
 }
 
 function fillNotePreview(title, body, note) {
@@ -192,18 +196,60 @@ function fillNotePreview(title, body, note) {
   body.textContent = rest.length ? rest.join('\n') : note.text;
 }
 
-export function connectStickyNotes(desktop) {
+function notePosition(rect, bounds) {
+  const percent = (offset, available) => 100 * Math.min(1, Math.max(0, offset / Math.max(1,available)));
+  return {
+    x:percent(rect.left - bounds.left, bounds.width - rect.width),
+    y:percent(rect.top - bounds.top, bounds.height - rect.height)
+  };
+}
+
+export function connectStickyNotes(desktop, mobile) {
   const board = desktop.querySelector('.pinned-notes');
   const placed = desktop.querySelector('.placed-notes');
-  const sample = desktop.querySelector('.sticky-sample');
-  const widget = desktop.querySelector('.mobile-note');
+  const widget = desktop.querySelector('.mobile-sticky');
+  const widgetSlot = widget.parentElement;
+  const widgetPage = widget.closest('.mobile-page');
   const bin = desktop.querySelector('.launcher[data-open=bin]');
   let draggedNote;
+  let widgetNote;
+
+  function fitWidget() {
+    const position = widgetNote?.mobilePosition;
+    if (!position) {
+      widget.style.removeProperty('--mobile-drag-x');
+      widget.style.removeProperty('--mobile-drag-y');
+      return;
+    }
+    if (!mobile.matches || !widget.offsetWidth) return;
+    const bounds = widgetPage.getBoundingClientRect();
+    placeMobileItem(widget, bounds, bounds.left + (bounds.width - widget.offsetWidth) * position.x / 100,
+      bounds.top + (bounds.height - widget.offsetHeight) * position.y / 100);
+  }
+  new ResizeObserver(fitWidget).observe(widgetPage);
+  widget.querySelector('[data-trash-sticky]').addEventListener('click', () => {
+    if (!widgetNote) return;
+    try { trashSticky(widgetNote.id); }
+    catch { widget.querySelector('[data-trash-sticky]').focus(); }
+  });
+  connectMobileDragging({
+    root:widgetPage, mobile, selector:'.mobile-sticky',
+    boundsFor:() => widgetPage.getBoundingClientRect(),
+    onDrop(item, bounds) {
+      if (!widgetNote) return;
+      const mobilePosition = notePosition(item.getBoundingClientRect(), bounds);
+      try {
+        writeStickies(readStickies().map(note => note.id === widgetNote.id ? {...note, mobilePosition} : note));
+      } catch { fitWidget(); }
+    }
+  });
 
   onStickiesChanged(notes => {
-    fillNotePreview(widget.querySelector('strong'),widget.querySelector('small'),visibleNotes(notes).at(-1));
-    const pinned = notes.filter(note => !note.deletedAt);
-    sample.hidden = pinned.length > 0;
+    const pinned = visibleNotes(notes);
+    widgetNote = pinned.at(-1);
+    widgetSlot.hidden = !widgetNote;
+    if (widgetNote) fillNotePreview(widget.querySelector('strong'), widget.querySelector('small'), widgetNote);
+    fitWidget();
     board.replaceChildren();
     placed.replaceChildren();
     for (const note of pinned) {
@@ -223,7 +269,7 @@ export function connectStickyNotes(desktop) {
   });
   desktop.addEventListener('pointerdown', event => {
     const card = event.target.closest('[data-note]');
-    if (!card || draggedNote || event.button !== 0 || matchMedia('(max-width:700px)').matches) return;
+    if (!card || draggedNote || event.button !== 0 || mobile.matches) return;
     event.preventDefault();
     draggedNote = {card, pointer:event.pointerId, x:event.clientX, y:event.clientY, moved:false};
     desktop.setPointerCapture(event.pointerId);
@@ -263,12 +309,7 @@ export function connectStickyNotes(desktop) {
           );
         }
       } else {
-        const surface = desktop.getBoundingClientRect();
-        const percent = (offset, available) => 100 * Math.min(1, Math.max(0, offset / Math.max(1,available)));
-        const position = {
-          x:percent(dropped.left - surface.left, surface.width - dropped.width),
-          y:percent(dropped.top - surface.top, surface.height - dropped.height)
-        };
+        const position = notePosition(dropped, desktop.getBoundingClientRect());
         writeStickies(readStickies().map(note => note.id === card.dataset.note ? {...note, position} : note));
       }
     } catch { card.focus(); }

@@ -1,3 +1,5 @@
+import {connectMobileDragging, placeMobileItem} from './desktop-drag.js?v=mobile-drags';
+
 export function connectMobileHome({mobile, projects, icon, github, desktop, reducedMotion}) {
   const home = desktop.querySelector('.mobile-home');
   const pager = home.querySelector('.mobile-pages');
@@ -28,11 +30,14 @@ export function connectMobileHome({mobile, projects, icon, github, desktop, redu
     ['music','Music','cassette.png'], ['contact','Contact','mail']
   ].map(args=>shortcut(...args)).join('');
 
+  const shortcuts = [...home.querySelectorAll('.mobile-app')];
+  const shortcutBounds = item => item.closest('.mobile-page').getBoundingClientRect();
+  connectMobileDragging({root:home, mobile, selector:'.mobile-app', boundsFor:shortcutBounds});
+
   let visible = 0;
   let frame;
   function showPage(index) {
     visible = index;
-    desktop.dataset.mobilePage = String(index);
     pages.forEach((page,i) => {
       const current = i === index;
       page.inert = !current;
@@ -55,7 +60,13 @@ export function connectMobileHome({mobile, projects, icon, github, desktop, redu
   }, {passive:true});
   indicators.forEach((button,i) => button.addEventListener('click', () => goTo(i)));
   window.addEventListener('resize', () => {
-    if (mobile.matches) goTo(visible, false);
+    if (!mobile.matches) return;
+    goTo(visible, false);
+    for (const shortcut of shortcuts) {
+      if (!shortcut.style.getPropertyValue('--mobile-drag-x')) continue;
+      const {left, top} = shortcut.getBoundingClientRect();
+      placeMobileItem(shortcut, shortcutBounds(shortcut), left, top);
+    }
   });
 
   function syncStatus() {

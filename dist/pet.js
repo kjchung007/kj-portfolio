@@ -570,28 +570,21 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow) {
         fall = null;
         revealChat(now, entrance.keyboard);
       }
-      if (desktop.dataset.mobilePage !== '0') {
-        closeChat();
+      if (drag) return;
+      const appOpen = document.body.classList.contains('mobile-app-open');
+      if (document.body.classList.contains('mobile-projects-open')) {
         mobileFall = null;
         setMobileLift(0);
-        if (pose === 'walk' || pose === 'fall') setPose('idle',now,950);
-      } else {
-        const appOpen = document.body.classList.contains('mobile-app-open');
-        const projectsOpen = document.body.classList.contains('mobile-projects-open');
-        if (projectsOpen) {
-          mobileFall = null;
-          setMobileLift(0);
-          return;
-        }
-        const sheet = appOpen && desktop.querySelector('.window.active:not(.welcome,#window-projects)');
-        const following = followMobileSheet(now,sheet);
-        if (asleepUntil) return;
-        if (!chat.hidden) {
-          if (pose !== 'think' && now >= until && pose !== 'sit') setPose('sit', now);
-        } else if (appOpen) {
-          if (pose === 'walk') setPose('idle',now,950);
-        } else if (!following && !reduced.matches) paceMobile(now,delta);
+        return;
       }
+      const sheet = appOpen && desktop.querySelector('.window.active:not(.welcome,#window-projects)');
+      const following = followMobileSheet(now,sheet);
+      if (asleepUntil) return;
+      if (!chat.hidden) {
+        if (pose !== 'think' && now >= until && pose !== 'sit') setPose('sit', now);
+      } else if (appOpen) {
+        if (pose === 'walk') setPose('idle',now,950);
+      } else if (!following && !reduced.matches) paceMobile(now,delta);
       return;
     }
     if (asleepUntil) {
@@ -653,8 +646,12 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow) {
   }
 
   handle.addEventListener('pointerdown', event => {
-    if (event.button !== 0 || drag || small.matches || asleepUntil) return;
+    if (event.button !== 0 || drag || asleepUntil) return;
     drag = {id:event.pointerId, x:event.clientX, y:event.clientY, moved:false};
+    if (small.matches) {
+      const bounds = pet.getBoundingClientRect();
+      drag.mobile = {left:bounds.left, lift:mobileLift};
+    }
     handle.setPointerCapture(event.pointerId);
   });
   handle.addEventListener('pointermove', event => {
@@ -667,8 +664,19 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow) {
       hideSpeech();
       setPose('drag', performance.now());
       desktop.classList.add('holding-penguin');
+      if (drag.mobile) mobileFall = null;
     }
     const surface = desktop.getBoundingClientRect();
+    if (drag.mobile) {
+      const floor = pet.getBoundingClientRect().bottom + mobileLift;
+      const ceiling = surface.top + pet.offsetHeight + 4;
+      const sheet = desktop.querySelector('.window.active:not(.welcome,#window-projects,.sheet-leaving)');
+      const minLift = sheet ? Math.max(0, floor - sheet.getBoundingClientRect().top + 3) : 0;
+      mobileX = clamp(drag.mobile.left + event.clientX - drag.x, 10, Math.max(10, surface.width - 72));
+      pet.style.setProperty('--mobile-pet-left', mobileX + 'px');
+      setMobileLift(clamp(drag.mobile.lift + drag.y - event.clientY, minLift, Math.max(minLift, floor - ceiling)));
+      return;
+    }
     scale = 1;
     x = event.clientX - surface.left - WIDTH * .22;
     feet = event.clientY - surface.top + HEIGHT * .63;
@@ -677,13 +685,18 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow) {
   });
   function release(event) {
     if (drag?.id !== event.pointerId) return;
-    const moved = drag.moved;
+    const {moved, mobile} = drag;
     drag = null;
     desktop.classList.remove('holding-penguin');
     highlight(null);
     if (!moved) return;
     const now = performance.now();
     ignoreClickUntil = now + 300;
+    if (mobile) {
+      mobileGoal = undefined;
+      setPose('idle', now, 950);
+      return;
+    }
     const candidate = event.type === 'pointerup' && roofAt(event.clientY - desktop.getBoundingClientRect().top);
     if (!candidate) {
       dropToFloor(now);
@@ -703,6 +716,7 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow) {
   };
   for (const type of ['pointerdown','pointermove','keydown']) document.addEventListener(type, wake, {passive:true});
   small.addEventListener('change', () => {
+    if (drag && handle.hasPointerCapture(drag.id)) handle.releasePointerCapture(drag.id);
     mobileGoal = undefined;
     mobileFall = null;
     setMobileLift(0);

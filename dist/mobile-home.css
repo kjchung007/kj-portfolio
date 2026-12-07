@@ -58,6 +58,21 @@
   }
   .mobile-note svg { flex:none }
   .mobile-apps { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin-top:18px }
+  .mobile-home .mobile-app,.mobile-sticky {
+    position:relative; translate:var(--mobile-drag-x,0px) var(--mobile-drag-y,0px);
+    touch-action:none; user-select:none; -webkit-touch-callout:none; cursor:grab;
+  }
+  .mobile-page .mobile-item-dragging { z-index:4; cursor:grabbing }
+  .mobile-sticky-slot { width:min(100%,310px) }
+  .mobile-page .mobile-sticky { z-index:2; padding:0 4px 0 0; gap:0 }
+  .mobile-sticky-open {
+    flex:1; min-width:0; padding:12px 8px 12px 14px; text-align:left;
+    border:0; background:none; color:inherit; touch-action:none; cursor:inherit;
+  }
+  .mobile-sticky-trash {
+    flex:none; width:44px; height:44px; padding:0; border:0;
+    background:none; color:inherit; font-size:1.45rem;
+  }
   .mobile-app {
     display:grid; justify-items:center; align-content:start; gap:6px; min-width:0;
     padding:0; border:0; background:none; color:var(--cream); font-size:clamp(.69rem,3.35vw,.88rem);
@@ -112,7 +127,8 @@
     bottom:calc(var(--phone-dock) + 27px);
     translate:0 calc(-1 * var(--mobile-pet-lift,0px));
   }
-  .mobile-projects-open .desktop-pet,.desktop[data-mobile-page="1"] .desktop-pet { display:none }
+  .desktop-pet .pet-grab { touch-action:none; user-select:none }
+  .mobile-projects-open .desktop-pet { display:none }
 
   .desktop .window:not(.welcome) {
     inset:auto 0 0!important; width:100%!important; height:var(--phone-sheet)!important; max-height:none;
