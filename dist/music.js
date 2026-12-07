@@ -1,14 +1,16 @@
 const tracks = [
-  { title: 'Coffee Piano', file: 'coffee-piano', cover: 'sunrise', style: 'Soft piano' },
-  { title: 'Rainy Rest', file: 'rainy-rest', cover: 'day', style: 'Rainy lo-fi' },
-  { title: 'Ghost Town', file: 'ghost-town', cover: 'night', style: 'Late-night lo-fi' }
+  { title: 'Harbour Lights', file: 'harbour-lights', cover: 'sunrise', style: 'Warm keys · Soft lo-fi', artist: 'KJ OS' },
+  { title: 'After the Rain', file: 'after-the-rain', cover: 'day', style: 'Soft plucks · Downtempo', artist: 'KJ OS' },
+  { title: 'Coffee Piano', file: 'coffee-piano', cover: 'sunrise', style: 'Soft piano', artist: 'Lofee' },
+  { title: 'Rainy Rest', file: 'rainy-rest', cover: 'day', style: 'Rainy lo-fi', artist: 'Lofee' },
+  { title: 'Ghost Town', file: 'ghost-town', cover: 'night', style: 'Late-night lo-fi', artist: 'Lofee' }
 ];
 
 const cover = track => 'assets/music-' + track.cover + '.jpg';
 export const musicMarkup = `<div class="music-library">
   <div class="music-hero">
     <img class="music-cover" src="${cover(tracks[0])}" alt="">
-    <div><p class="music-kicker">LOFEE COLLECTION</p><h2>Listening room</h2><p>Three instrumentals from Lofee.</p>
+    <div><h2>Listening room</h2><p>Soft instrumentals for exploring KJ OS.</p>
     <button class="music-primary" data-play>▶ <span>Play</span></button></div>
   </div>
   <h3>Tracks</h3>
@@ -18,7 +20,7 @@ export const musicMarkup = `<div class="music-library">
   <p class="music-error" aria-live="polite"></p>
 </div>
 <div class="music-bar">
-  <div class="music-track"><img src="${cover(tracks[0])}" alt=""><span><strong data-current>Choose a track</strong><small>Lofee</small></span></div>
+  <div class="music-track"><img src="${cover(tracks[0])}" alt=""><span><strong data-current>Choose a track</strong><small data-artist></small></span></div>
   <div class="music-transport">
     <button data-previous aria-label="Previous track">⏮</button><button data-play aria-label="Play">▶</button><button data-next aria-label="Next track">⏭</button>
   </div>
@@ -61,6 +63,7 @@ export function connectMusic(window) {
       const track = tracks[index];
       audio.src = 'assets/audio/' + track.file + '.mp3';
       find('[data-current]').textContent = track.title;
+      find('[data-artist]').textContent = track.artist;
       find('.music-track img').src = cover(track);
       showProgress();
     }

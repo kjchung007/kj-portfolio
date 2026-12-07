@@ -1,5 +1,5 @@
 const desktop = document.querySelector('#desktop');
-import { musicMarkup, connectMusic } from './music.js';
+import { musicMarkup, connectMusic } from './music.js?v=harbour-sessions';
 import { utilityMarkup, connectUtility, connectStickyNotes, saveMobileStickyRow } from './utilities.js?v=desktop-grid';
 import { connectPet } from './pet.js?v=mobile-drags';
 import { connectDesktopIconDragging } from './desktop-drag.js?v=desktop-grid';
