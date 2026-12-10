@@ -48,7 +48,7 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow, getSel
   const pet = desktop.querySelector('.desktop-pet');
   const handle = pet.querySelector('.pet-grab');
   const bubble = pet.querySelector('.speech');
-  const pool = desktop.querySelector('.desktop-selection');
+  const poolEffects = desktop.querySelector('.pool-effects');
   const speechCopy = bubble.querySelector('.speech-copy');
   const projectButton = bubble.querySelector('.speech-project');
   const projectLogo = projectButton.querySelector('img');
@@ -69,6 +69,7 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow, getSel
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let x, feet, perch, drag, fall, target, dropHighlight, entrance;
   let swimGoal;
+  let nextSwimBubble = 0;
   let splashedSelection;
   let nextSwimLine = 0;
   let nextSwimTalk = 0;
@@ -100,6 +101,7 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow, getSel
       if (pose === 'swim' || next === 'swim') {
         desktop.classList.toggle('pet-pool-active', next === 'swim');
         swimGoal = null;
+        if (next !== 'swim') poolEffects.replaceChildren();
       }
       if (next === 'swim') pet.classList.add('pet-water-motion');
       else if (next !== 'fall' && next !== 'land') pet.classList.remove('pet-water-motion');
@@ -443,6 +445,17 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow, getSel
     setPose('fall', now);
   }
 
+  function addPoolEffect(className, left, top) {
+    const effect = document.createElement('i');
+    effect.className = className;
+    effect.style.left = Math.round(left) + 'px';
+    effect.style.top = Math.round(top) + 'px';
+    const remove = () => effect.remove();
+    effect.addEventListener('animationend', remove, {once:true});
+    effect.addEventListener('animationcancel', remove, {once:true});
+    poolEffects.append(effect);
+  }
+
   function swimInSelection(now, seconds) {
     const selection = getSelection();
     const bounds = selection?.bounds;
@@ -459,9 +472,13 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow, getSel
       hideSpeech();
       perch = fall = null;
       setPose('swim', now);
+      nextSwimBubble = now + 120;
       if (splashedSelection !== selection) {
         splashedSelection = selection;
         playSplash();
+        if (!reduced.matches) {
+          addPoolEffect('pool-splash', x, Math.min(feet - HEIGHT * scale * .3, bounds.bottom - 4));
+        }
         nextSwimTalk = now;
       }
     }
@@ -483,12 +500,6 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow, getSel
         x:x > (left + right) / 2 ? left + (right - left) * across : right - (right - left) * across,
         feet:entering || feet > (top + bottom) / 2 ? top + (bottom - top) * depth : bottom - (bottom - top) * depth
       };
-      const dx = swimGoal.x - x;
-      const dy = swimGoal.feet - feet;
-      if (Math.abs(dx) > 2) pet.dataset.direction = dx < 0 ? 'left' : 'right';
-      const facing = pet.dataset.direction === 'left' ? -1 : 1;
-      const degrees = Math.atan2(dy, Math.abs(dx)) * 180 / Math.PI;
-      pet.style.setProperty('--pet-swim-tilt', clamp(degrees, -76, 76) * facing + 'deg');
     }
     const dx = swimGoal.x - x;
     const dy = swimGoal.feet - feet;
@@ -498,9 +509,15 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow, getSel
       const advance = Math.min(1, SWIM_SPEED * seconds * stroke / distance);
       x += dx * advance;
       feet += dy * advance;
+      if (Math.abs(dx) > 2) pet.dataset.direction = dx < 0 ? 'left' : 'right';
+      if (advance > 0 && now >= nextSwimBubble) {
+        const trail = 25 * scale / distance;
+        const offset = (Math.random() - .5) * 14 * scale;
+        addPoolEffect('pool-bubble', x - dx * trail + dy * offset / distance,
+          feet - HEIGHT * scale * .48 - dy * trail - dx * offset / distance);
+        nextSwimBubble = now + 155 + Math.random() * 75;
+      }
     }
-    pool.style.setProperty('--swim-x', x - bounds.left + (x - bounds.left > 30 ? -24 : 21) + 'px');
-    pool.style.setProperty('--swim-y', feet - bounds.top - HEIGHT * scale * .62 + 'px');
     positionPet(null);
     return true;
   }

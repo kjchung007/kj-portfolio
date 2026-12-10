@@ -1,7 +1,7 @@
 const desktop = document.querySelector('#desktop');
 import { musicMarkup, connectMusic } from './music.js?v=track-covers';
 import { utilityMarkup, connectUtility, connectStickyNotes, saveMobileStickyRow } from './utilities.js?v=desktop-grid';
-import { connectPet } from './pet.js?v=swim-splash';
+import { connectPet } from './pet.js?v=swim-trail';
 import { connectDesktopIconDragging } from './desktop-drag.js?v=desktop-grid';
 import { connectMobileHome } from './mobile-home.js?v=desktop-grid';
 import { connectWallpaper } from './wallpaper.js?v=living-desktop';
@@ -652,6 +652,8 @@ desktop.addEventListener('pointermove', event => {
   Object.assign(selectionBox.style, {
     left:left + 'px', top:top + 'px', width:(right - left) + 'px', height:(bottom - top) + 'px'
   });
+  selectionBox.style.setProperty('--pool-x', -left + 'px');
+  selectionBox.style.setProperty('--pool-y', -top + 'px');
   selectionBox.hidden = false;
   for (const entry of desktopIcons) {
     const box = entry.getBoundingClientRect();

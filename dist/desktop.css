@@ -35,6 +35,8 @@ button { cursor:pointer }
   overflow:hidden; border-color:#a5edfa; background:linear-gradient(#72e3ec38,#167fb45c);
   box-shadow:inset 0 2px #d1fbff70;
 }
+.pool-effects { position:absolute; left:var(--pool-x,0px); top:var(--pool-y,0px) }
+.pool-effects i { position:absolute; display:block; opacity:0 }
 .launchers { position:absolute; top:3%; left:12px; width:103px; display:grid; gap:clamp(6px,1.6vh,20px) }
 .launcher { display:grid; justify-items:center; gap:3px; text-align:center; padding:3px; background:none; border:1px solid transparent; text-decoration:none }
 .launcher:hover,.launcher:focus-visible { background:#fff6e180; border-color:var(--green) }
@@ -488,21 +490,22 @@ p,li { line-height:1.55 }
   [data-pose=dash] .pet-sprite { animation-duration:.27s }
   :is([data-pose=walk],[data-pose=dash])[data-direction=left] .pet-sprite { transform:scaleX(-1) }
   [data-pose=fall] .pet-sprite { animation:tumble .38s ease-in-out infinite alternate }
-  .desktop-pet[data-pose=swim] .pet-sprite {
-    animation:pet-swim .96s step-end infinite;
-    rotate:var(--pet-swim-tilt, 0deg); transform-origin:50% 55%; transition:rotate 220ms ease-out;
-  }
+  .desktop-pet[data-pose=swim] .pet-sprite { animation:pet-swim .96s step-end infinite }
   .desktop-pet.pet-water-motion[data-pose=fall] .pet-sprite {
     animation:pet-water-fall var(--pet-drop-duration,.45s) step-end both;
   }
-  .pet-pool-active .desktop-selection::before,.pet-pool-active .desktop-selection::after {
-    content:''; position:absolute; left:var(--swim-x); top:var(--swim-y);
-    width:8px; height:8px; border:1px solid #ddfbff; border-radius:50%;
-    box-shadow:inset 1px 1px #edffff56; opacity:0; animation:pet-air-bubble 1.65s ease-out infinite;
+  .pool-splash {
+    width:4px; height:4px; background:#f2feff;
+    box-shadow:-5px 2px #a2eeff,5px 2px #a2eeff,-9px -3px #e5fbff,9px -3px #e5fbff,
+      -13px -9px #82d9ee,13px -9px #82d9ee,-7px -14px #ddfaff,7px -14px #ddfaff;
+    animation:pet-pixel-splash .36s steps(6,end) both;
   }
-  .pet-pool-active .desktop-selection::after {
-    left:calc(var(--swim-x) + 9px); width:5px; height:5px; animation-delay:.72s;
+  .pool-bubble {
+    width:7px; height:7px; border:1px solid #d7faff; border-radius:2px;
+    box-shadow:inset 1px 1px #f1feff6e;
+    animation:pet-air-bubble 1.15s linear both;
   }
+  .pool-bubble:nth-child(even) { width:5px; height:5px }
   [data-pose=drag] .pet-sprite { animation:wobble .6s ease-in-out infinite alternate }
   [data-pose=land] .pet-sprite { animation:land .42s ease-out }
   .pet-chat-active[data-pose=land] .pet-sprite { animation-duration:.27s }
@@ -529,9 +532,14 @@ p,li { line-height:1.55 }
     33% { background-position:33.333333% 100% }
     66%,100% { background-position:66.666667% 100% }
   }
+  @keyframes pet-pixel-splash {
+    from { opacity:.95; transform:translate(-2px,0) scale(.65) }
+    52% { opacity:.9; transform:translate(-2px,-9px) scale(1.75,1.4) }
+    to { opacity:0; transform:translate(-2px,-3px) scale(2,1.55) }
+  }
   @keyframes pet-air-bubble {
-    22% { opacity:.85 }
-    100% { opacity:0; transform:translate(8px,-35px) scale(1.3) }
+    from { opacity:.82; transform:scale(.8) }
+    to { opacity:0; transform:translateY(-17px) scale(1.18) }
   }
   @keyframes wobble { from { transform:rotate(-4deg) } to { transform:rotate(4deg) } }
   @keyframes land { 38% { transform:translateY(-7px) scale(.96,1.04) } 72% { transform:scale(1.05,.90) } }
