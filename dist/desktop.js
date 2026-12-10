@@ -1,7 +1,7 @@
 const desktop = document.querySelector('#desktop');
 import { musicMarkup, connectMusic } from './music.js?v=track-covers';
 import { utilityMarkup, connectUtility, connectStickyNotes, saveMobileStickyRow } from './utilities.js?v=desktop-grid';
-import { connectPet } from './pet.js?v=selection-swim';
+import { connectPet } from './pet.js?v=swim-splash';
 import { connectDesktopIconDragging } from './desktop-drag.js?v=desktop-grid';
 import { connectMobileHome } from './mobile-home.js?v=desktop-grid';
 import { connectWallpaper } from './wallpaper.js?v=living-desktop';
@@ -536,11 +536,11 @@ const specialKeys = new Map([
 ]);
 const keyboardEffects = new Set([...letterEffects, ...specialKeys.values(), 'key-release']);
 const effects = new Map();
-for (const action of ['click', 'minimize', 'maximize', 'close', ...keyboardEffects]) {
+for (const action of ['click', 'minimize', 'maximize', 'close', 'splash', ...keyboardEffects]) {
   const url = `assets/audio/${action}.wav`;
   const audio = new Audio(url);
   audio.preload = 'auto';
-  audio.volume = keyboardEffects.has(action) ? .62 : .45;
+  audio.volume = keyboardEffects.has(action) ? .62 : action === 'splash' ? .30 : .45;
   const effect = { audio, buffer:null };
   effects.set(action, effect);
   if (audioContext) {
@@ -775,7 +775,7 @@ navigator.getBattery?.().then(battery => {
 }).catch(() => {});
 
 connectWallpaper(desktop);
-connectPet(desktop, () => [...windows.values()], projectById, state => closeWindow(state, 'minimized', false), () => selection?.bounds);
+connectPet(desktop, () => [...windows.values()], projectById, state => closeWindow(state, 'minimized', false), () => selection, () => playTap('splash'));
 register('welcome',document.querySelector('#window-welcome'));
 openWindow('welcome',null,false);
 function openLinkedWindow() {

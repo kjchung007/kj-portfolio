@@ -3,12 +3,22 @@ import { showAnswerBullets, showPortfolioOverview, showReplyAction, splitAnswer 
 const desktopLines = [
   ['I wonder what Kai Jian’s\nworking on today.'],
   ['Hiring in Sabah?\nTry Croc on Tree.', 'croc-on-tree'],
-  ['I could go for a little swim.\nHold that thought…'],
+  ['A little swim sounds\nlovely right now.'],
   ['Make your own lo-fi in Lofee.', 'lofee'],
-  ['I like looking up at the stars.\nThey make the desktop feel bigger.'],
+  ['I like looking up at the stars.\nThey make the desktop feel bigger.', null, 'night'],
   ['See my mum’s crochet at SOY.', 'soy'],
   ['I’m keeping this little corner\nwarm for you.'],
-  ['A quiet evening looks good\non Sandakan.']
+  ['My hat and I are taking\na little break.'],
+  ['If you need a quiet minute,\nyou can sit with me.'],
+  ['The water looks so still.\nI could watch it for ages.'],
+  ['A quiet evening looks good\non Sandakan.', null, 'dusk']
+];
+const swimLines = [
+  'Ooh, a little pool!',
+  'Paddle, paddle… float.',
+  'My hat’s still dry. Mostly.',
+  'I’m making very small waves.',
+  'Hello, little bubbles.'
 ];
 const windowLines = {
   welcome:'Welcome to KJ OS!\nOpen Projects to look around.',
@@ -34,7 +44,7 @@ const WALK_SPEED = 53;
 const SWIM_SPEED = 65;
 const lastFor = text => Math.max(9500, text.length * 100);
 
-export function connectPet(desktop, getWindows, projects, minimizeWindow, getSelectionBounds) {
+export function connectPet(desktop, getWindows, projects, minimizeWindow, getSelection, playSplash) {
   const pet = desktop.querySelector('.desktop-pet');
   const handle = pet.querySelector('.pet-grab');
   const bubble = pet.querySelector('.speech');
@@ -59,6 +69,9 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow, getSel
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let x, feet, perch, drag, fall, target, dropHighlight, entrance;
   let swimGoal;
+  let splashedSelection;
+  let nextSwimLine = 0;
+  let nextSwimTalk = 0;
   let mobileX, mobileGoal;
   let mobileLift = 0;
   let mobileFall;
@@ -77,6 +90,7 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow, getSel
   let nextNap = lastFrame + 60000;
   let nextChat = lastFrame + 21000;
   let speechEnd = 0;
+  let speechScene;
   let nextLine = 0;
   let ignoreClickUntil = 0;
 
@@ -94,7 +108,8 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow, getSel
     until = now + duration;
   }
 
-  function say(message, now, projectId) {
+  function say(message, now, projectId, duration = lastFor(message)) {
+    speechScene = undefined;
     speechCopy.hidden = false;
     speechCopy.textContent = message;
     const project = projects.get(projectId);
@@ -108,12 +123,13 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow, getSel
     bubble.hidden = false;
     pet.classList.add('pet-speaking');
     announcement.textContent = message;
-    speechEnd = now + lastFor(message);
+    speechEnd = now + duration;
   }
 
   function hideSpeech() {
     bubble.hidden = true;
     speechEnd = 0;
+    speechScene = undefined;
     pet.classList.remove('pet-speaking');
   }
 
@@ -428,7 +444,8 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow, getSel
   }
 
   function swimInSelection(now, seconds) {
-    const bounds = getSelectionBounds();
+    const selection = getSelection();
+    const bounds = selection?.bounds;
     const center = feet - HEIGHT * scale * .45;
     const inside = bounds && x > bounds.left && x < bounds.right &&
       center > bounds.top && center < bounds.bottom;
@@ -442,6 +459,15 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow, getSel
       hideSpeech();
       perch = fall = null;
       setPose('swim', now);
+      if (splashedSelection !== selection) {
+        splashedSelection = selection;
+        playSplash();
+        nextSwimTalk = now;
+      }
+    }
+    if (now >= nextSwimTalk) {
+      say(swimLines[nextSwimLine++ % swimLines.length], now, null, 4800);
+      nextSwimTalk = now + 8200;
     }
     const margin = Math.min(WIDTH * scale * .5 + 6, (bounds.right - bounds.left) / 2);
     const left = bounds.left + margin;
@@ -457,6 +483,12 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow, getSel
         x:x > (left + right) / 2 ? left + (right - left) * across : right - (right - left) * across,
         feet:entering || feet > (top + bottom) / 2 ? top + (bottom - top) * depth : bottom - (bottom - top) * depth
       };
+      const dx = swimGoal.x - x;
+      const dy = swimGoal.feet - feet;
+      if (Math.abs(dx) > 2) pet.dataset.direction = dx < 0 ? 'left' : 'right';
+      const facing = pet.dataset.direction === 'left' ? -1 : 1;
+      const degrees = Math.atan2(dy, Math.abs(dx)) * 180 / Math.PI;
+      pet.style.setProperty('--pet-swim-tilt', clamp(degrees, -76, 76) * facing + 'deg');
     }
     const dx = swimGoal.x - x;
     const dy = swimGoal.feet - feet;
@@ -466,7 +498,6 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow, getSel
       const advance = Math.min(1, SWIM_SPEED * seconds * stroke / distance);
       x += dx * advance;
       feet += dy * advance;
-      if (Math.abs(dx) > 2) pet.dataset.direction = dx < 0 ? 'left' : 'right';
     }
     pool.style.setProperty('--swim-x', x - bounds.left + (x - bounds.left > 30 ? -24 : 21) + 'px');
     pool.style.setProperty('--swim-y', feet - bounds.top - HEIGHT * scale * .62 + 'px');
@@ -495,9 +526,11 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow, getSel
 
   function talkOnDesktop(now) {
     nextChat = now + 31000;
-    const [message, projectId] = desktopLines[nextLine++ % desktopLines.length];
+    const lines = desktopLines.filter(([, , scene]) => !scene || scene === desktop.dataset.scene);
+    const [message, projectId, scene] = lines[nextLine++ % lines.length];
     setPose('sit', now, lastFor(message));
     say(message, now, projectId);
+    speechScene = scene;
   }
 
   function followWindow(edge, now, delta) {
@@ -698,7 +731,7 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow, getSel
       speechEnd = Math.max(speechEnd, now + 1300);
       until = Math.max(until, speechEnd);
     }
-    if (speechEnd && now >= speechEnd) hideSpeech();
+    if (speechEnd && (now >= speechEnd || (speechScene && speechScene !== desktop.dataset.scene))) hideSpeech();
     let edge = perch && roof(perch.state);
     if (!drag && perch && !edge) dropToFloor(now);
     if (!drag && perch) followWindow(edge, now, delta);

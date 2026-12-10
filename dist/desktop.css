@@ -488,7 +488,10 @@ p,li { line-height:1.55 }
   [data-pose=dash] .pet-sprite { animation-duration:.27s }
   :is([data-pose=walk],[data-pose=dash])[data-direction=left] .pet-sprite { transform:scaleX(-1) }
   [data-pose=fall] .pet-sprite { animation:tumble .38s ease-in-out infinite alternate }
-  .desktop-pet[data-pose=swim] .pet-sprite { animation:pet-swim .96s step-end infinite }
+  .desktop-pet[data-pose=swim] .pet-sprite {
+    animation:pet-swim .96s step-end infinite;
+    rotate:var(--pet-swim-tilt, 0deg); transform-origin:50% 55%; transition:rotate 220ms ease-out;
+  }
   .desktop-pet.pet-water-motion[data-pose=fall] .pet-sprite {
     animation:pet-water-fall var(--pet-drop-duration,.45s) step-end both;
   }
