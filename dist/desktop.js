@@ -1,7 +1,7 @@
 const desktop = document.querySelector('#desktop');
 import { musicMarkup, connectMusic } from './music.js?v=track-covers';
 import { utilityMarkup, connectUtility, connectStickyNotes, saveMobileStickyRow } from './utilities.js?v=desktop-grid';
-import { connectPet } from './pet.js?v=quick-actions';
+import { connectPet } from './pet.js?v=selection-swim';
 import { connectDesktopIconDragging } from './desktop-drag.js?v=desktop-grid';
 import { connectMobileHome } from './mobile-home.js?v=desktop-grid';
 import { connectWallpaper } from './wallpaper.js?v=living-desktop';
@@ -632,7 +632,7 @@ function clearSelection() {
   for (const entry of desktopIcons) entry.classList.remove('is-selected');
 }
 desktop.addEventListener('pointerdown', event => {
-  if (event.target !== desktop || event.button !== 0 || event.pointerType !== 'mouse') return;
+  if (mobile.matches || event.target !== desktop || event.button !== 0 || event.pointerType !== 'mouse') return;
   clearSelection();
   const bounds = desktop.getBoundingClientRect();
   selection = {id:event.pointerId, x:event.clientX - bounds.left, y:event.clientY - bounds.top};
@@ -648,6 +648,7 @@ desktop.addEventListener('pointermove', event => {
   const top = Math.min(y, selection.y);
   const right = Math.max(x, selection.x);
   const bottom = Math.max(y, selection.y);
+  selection.bounds = {left, top, right, bottom};
   Object.assign(selectionBox.style, {
     left:left + 'px', top:top + 'px', width:(right - left) + 'px', height:(bottom - top) + 'px'
   });
@@ -774,7 +775,7 @@ navigator.getBattery?.().then(battery => {
 }).catch(() => {});
 
 connectWallpaper(desktop);
-connectPet(desktop, () => [...windows.values()], projectById, state => closeWindow(state, 'minimized', false));
+connectPet(desktop, () => [...windows.values()], projectById, state => closeWindow(state, 'minimized', false), () => selection?.bounds);
 register('welcome',document.querySelector('#window-welcome'));
 openWindow('welcome',null,false);
 function openLinkedWindow() {

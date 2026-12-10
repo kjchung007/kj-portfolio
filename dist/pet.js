@@ -1,10 +1,14 @@
 import { showAnswerBullets, showPortfolioOverview, showReplyAction, splitAnswer } from './pet-replies.js?v=quick-actions';
 
 const desktopLines = [
+  ['I wonder what Kai Jian’s\nworking on today.'],
   ['Hiring in Sabah?\nTry Croc on Tree.', 'croc-on-tree'],
+  ['I could go for a little swim.\nHold that thought…'],
   ['Make your own lo-fi in Lofee.', 'lofee'],
+  ['I like looking up at the stars.\nThey make the desktop feel bigger.'],
   ['See my mum’s crochet at SOY.', 'soy'],
-  ['Pin a note to the wallpaper.']
+  ['I’m keeping this little corner\nwarm for you.'],
+  ['A quiet evening looks good\non Sandakan.']
 ];
 const windowLines = {
   welcome:'Welcome to KJ OS!\nOpen Projects to look around.',
@@ -27,12 +31,14 @@ const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
 const WIDTH = 76;
 const HEIGHT = 82;
 const WALK_SPEED = 53;
+const SWIM_SPEED = 65;
 const lastFor = text => Math.max(9500, text.length * 100);
 
-export function connectPet(desktop, getWindows, projects, minimizeWindow) {
+export function connectPet(desktop, getWindows, projects, minimizeWindow, getSelectionBounds) {
   const pet = desktop.querySelector('.desktop-pet');
   const handle = pet.querySelector('.pet-grab');
   const bubble = pet.querySelector('.speech');
+  const pool = desktop.querySelector('.desktop-selection');
   const speechCopy = bubble.querySelector('.speech-copy');
   const projectButton = bubble.querySelector('.speech-project');
   const projectLogo = projectButton.querySelector('img');
@@ -52,6 +58,7 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow) {
   const small = matchMedia('(max-width: 700px)');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let x, feet, perch, drag, fall, target, dropHighlight, entrance;
+  let swimGoal;
   let mobileX, mobileGoal;
   let mobileLift = 0;
   let mobileFall;
@@ -74,7 +81,15 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow) {
   let ignoreClickUntil = 0;
 
   function setPose(next, now, duration = 0) {
-    if (pose !== next) pet.dataset.pose = next;
+    if (pose !== next) {
+      pet.dataset.pose = next;
+      if (pose === 'swim' || next === 'swim') {
+        desktop.classList.toggle('pet-pool-active', next === 'swim');
+        swimGoal = null;
+      }
+      if (next === 'swim') pet.classList.add('pet-water-motion');
+      else if (next !== 'fall' && next !== 'land') pet.classList.remove('pet-water-motion');
+    }
     pose = next;
     until = now + duration;
   }
@@ -408,7 +423,55 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow) {
     }
     fall = {start:now, x, feet, scale, distance:height - feet, direction};
     fall.duration = clamp(Math.sqrt(fall.distance / (entrance ? 1500 : 690)) * 1000, 240, entrance ? 620 : 1000);
+    if (pose === 'swim') pet.style.setProperty('--pet-drop-duration', fall.duration + 'ms');
     setPose('fall', now);
+  }
+
+  function swimInSelection(now, seconds) {
+    const bounds = getSelectionBounds();
+    const center = feet - HEIGHT * scale * .45;
+    const inside = bounds && x > bounds.left && x < bounds.right &&
+      center > bounds.top && center < bounds.bottom;
+    if (!inside) {
+      if (pose === 'swim') dropToFloor(now);
+      return false;
+    }
+
+    const entering = pose !== 'swim';
+    if (entering) {
+      hideSpeech();
+      perch = fall = null;
+      setPose('swim', now);
+    }
+    const margin = Math.min(WIDTH * scale * .5 + 6, (bounds.right - bounds.left) / 2);
+    const left = bounds.left + margin;
+    const right = bounds.right - margin;
+    const bottom = Math.min(desktop.clientHeight, bounds.bottom);
+    const top = Math.min(bottom, bounds.top + HEIGHT * scale + 5);
+    if (!swimGoal || swimGoal.x < left || swimGoal.x > right ||
+        swimGoal.feet < top || swimGoal.feet > bottom ||
+        Math.hypot(swimGoal.x - x, swimGoal.feet - feet) < 2) {
+      const across = .12 + Math.random() * .22;
+      const depth = .07 + Math.random() * .24;
+      swimGoal = {
+        x:x > (left + right) / 2 ? left + (right - left) * across : right - (right - left) * across,
+        feet:entering || feet > (top + bottom) / 2 ? top + (bottom - top) * depth : bottom - (bottom - top) * depth
+      };
+    }
+    const dx = swimGoal.x - x;
+    const dy = swimGoal.feet - feet;
+    const distance = Math.hypot(dx, dy);
+    if (!reduced.matches && distance > 0) {
+      const stroke = .9 + .16 * Math.sin(now * Math.PI / 480);
+      const advance = Math.min(1, SWIM_SPEED * seconds * stroke / distance);
+      x += dx * advance;
+      feet += dy * advance;
+      if (Math.abs(dx) > 2) pet.dataset.direction = dx < 0 ? 'left' : 'right';
+    }
+    pool.style.setProperty('--swim-x', x - bounds.left + (x - bounds.left > 30 ? -24 : 21) + 'px');
+    pool.style.setProperty('--swim-y', feet - bounds.top - HEIGHT * scale * .62 + 'px');
+    positionPet(null);
+    return true;
   }
 
   function walk(goal, now) {
@@ -562,7 +625,8 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow) {
   }
 
   function update(now) {
-    const delta = Math.min(40, now - lastFrame) / 1000 * WALK_SPEED;
+    const seconds = Math.min(40, now - lastFrame) / 1000;
+    const delta = seconds * WALK_SPEED;
     lastFrame = now;
     requestAnimationFrame(update);
     if (document.hidden) return;
@@ -629,6 +693,7 @@ export function connectPet(desktop, getWindows, projects, minimizeWindow) {
       if (pose !== 'think' && now >= until && pose !== 'sit') setPose('sit', now);
       return;
     }
+    if (!drag && swimInSelection(now, seconds)) return;
     if (speechEnd && (bubble.matches(':hover') || bubble.contains(document.activeElement))) {
       speechEnd = Math.max(speechEnd, now + 1300);
       until = Math.max(until, speechEnd);
